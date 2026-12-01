@@ -8,7 +8,7 @@ A role-based trainee outcome tracking and career progression platform. The syste
 
 The repository is structured into the following components:
 
-- **[`frontend/`](./frontend)** — React single-page application built with Vite, Tailwind CSS, Radix UI primitives, Lucide icons, and Mock Service Worker (MSW) for offline testing and rapid UI development.
+- **`frontend/`** — *(In migration)* Clean slate awaiting the new **Next.js + shadcn/ui** frontend application.
 - **[`backend/`](./backend)** — Spring Boot 3 / Java 21 REST API (`backend-st`) providing:
   - **Core Service**: Trainee records, course provider onboarding, courses, skills, enrollments, and employment history with PostgreSQL persistence via Spring Data JPA.
   - **AI Service**: Resume ATS token parsing, skill gap analysis against target industry roles, career progression recommendations, and course provider syllabus improvement.
@@ -38,11 +38,5 @@ cd backend
 ```
 The API server starts on `http://localhost:8080`.
 
-### 3. Frontend (React)
-Requires Node.js 18+:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-The client starts on `http://localhost:5173` with proxy configuration forwarding `/api/v1` calls to the Spring Boot backend on port 8080.
+### 3. Frontend (Next.js + shadcn/ui — Upcoming)
+The previous Vite/React frontend has been removed for a clean-slate migration to **Next.js** and **shadcn/ui**, connecting to the Spring Boot backend on `http://localhost:8080`.
