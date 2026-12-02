@@ -11,7 +11,7 @@ import { cn } from 'cn'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { InputOTPForm } from '@/public/input-otp-form'
+import { InputOTPForm } from '@/components/input-otp-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,7 +22,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { registerAccountAccess } from '@/public/auth-access'
+import { registerAccountAccess } from '@/features/auth/auth-access'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/paths'
 

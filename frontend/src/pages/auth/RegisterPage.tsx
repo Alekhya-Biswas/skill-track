@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { AuthSplitLayout } from '@/public/AuthSplitLayout'
-import { SignupForm } from '@/public/signup-form'
+import { SignupForm } from '@/components/signup-form'
+import { AuthSplitLayout } from '@/features/auth/AuthSplitLayout'
 
 export default function RegisterPage() {
   const [isOtpStep, setIsOtpStep] = useState(false)
