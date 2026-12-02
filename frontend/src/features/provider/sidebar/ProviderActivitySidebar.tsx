@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   RiAlertLine,
   RiArrowRightUpLine,
@@ -15,11 +15,9 @@ import { RightSidebarShell } from '@/components/shared/RightSidebarShell'
 import { SidebarCalendarCard } from '@/components/shared/SidebarCalendarCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  INITIAL_PROVIDER_NOTIFICATIONS,
-  buildProviderScheduleEvents,
-  type ProviderNotificationItem,
-} from '@/features/provider/sidebar/provider-sidebar-data'
+import { PROVIDER_STORE_UPDATED_EVENT } from '@/features/provider/provider-store'
+import { buildProviderScheduleEvents } from '@/features/provider/sidebar/provider-sidebar-data'
+import { buildDynamicProviderNotifications } from '@/features/shared/platform-sync'
 
 interface ProviderActivitySidebarProps {
   open: boolean
@@ -34,9 +32,27 @@ export function ProviderActivitySidebar({
 }: ProviderActivitySidebarProps) {
   const navigate = useNavigate()
   const [today] = useState(() => new Date())
-  const [notifications, setNotifications] = useState<ProviderNotificationItem[]>(
-    INITIAL_PROVIDER_NOTIFICATIONS,
-  )
+  const [storeRevision, setStoreRevision] = useState(0)
+  const [readIds, setReadIds] = useState<string[]>([])
+  const [dismissedIds, setDismissedIds] = useState<string[]>([])
+
+  useEffect(() => {
+    const syncStore = () => setStoreRevision((prev) => prev + 1)
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    }
+  }, [])
+
+  const notifications = useMemo(() => {
+    void storeRevision
+    return buildDynamicProviderNotifications()
+      .filter((item) => !dismissedIds.includes(item.id))
+      .map((item) => ({
+        ...item,
+        unread: item.unread && !readIds.includes(item.id),
+      }))
+  }, [dismissedIds, readIds, storeRevision])
 
   const events = useMemo(() => buildProviderScheduleEvents(today), [today])
   const unreadCount = notifications.filter((item) => item.unread).length
@@ -49,17 +65,15 @@ export function ProviderActivitySidebar({
   }
 
   const markRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, unread: false } : item)),
-    )
+    setReadIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
   const markAllRead = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })))
+    setReadIds(notifications.map((item) => item.id))
   }
 
   const dismissNotification = (id: string) => {
-    setNotifications((prev) => prev.filter((item) => item.id !== id))
+    setDismissedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
   const panelContent = (

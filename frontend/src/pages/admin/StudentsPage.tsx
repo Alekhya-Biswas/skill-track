@@ -15,6 +15,7 @@ import {
 } from '@/features/admin/students/AdminStudentDialogs'
 import { AdminStudentsSection } from '@/features/admin/students/AdminStudentsSection'
 import { AdminStudentsSummaryCards } from '@/features/admin/students/AdminStudentsSummaryCards'
+import { STUDENT_STORE_UPDATED_EVENT } from '@/features/student/student-store'
 import { toDateKey } from '@/lib/calendar'
 import type { AdminStudentDetail, KickedStudentRecord } from '@/types/admin'
 
@@ -34,8 +35,10 @@ export default function AdminStudentsPage() {
       setKickedStudents(loadKickedStudents())
     }
     window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
     return () => {
       window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
     }
   }, [])
 

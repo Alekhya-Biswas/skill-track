@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import {
   INITIAL_PENDING_PROVIDERS,
@@ -59,7 +60,7 @@ export default function AdminPendingReviewPage() {
     [decisions.length, pendingProviders.length],
   )
 
-  useHeaderTabCounts(pathname, tabCounts)
+  useHeaderTabCounts(pathname, tabCounts, { tone: 'neutral' })
 
   const switchTab = (tab: PendingReviewTab) => {
     setSearchParams({ tab }, { replace: true })
@@ -166,6 +167,8 @@ export default function AdminPendingReviewPage() {
         }}
         className="flex flex-col gap-4"
       >
+        <MobilePageTabs pathname={pathname} />
+
         <TabsContent value="queue">
           <PendingProvidersSection
             pendingProviders={pendingProviders}

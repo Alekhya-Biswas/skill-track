@@ -217,13 +217,15 @@ export function RecommendedCoursesSection({
             </span>
             {uncoveredSkills.map((skill) => (
               <ActionTooltip key={skill} label={`Filter all courses by ${skill}`}>
-                <button
+                <Button
                   type="button"
+                  size="xs"
+                  variant="outline"
                   onClick={() => onQuickFilterSkill(skill)}
-                  className="inline-flex items-center rounded-md border bg-muted/50 px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10"
+                  className="bg-muted/50 hover:border-primary hover:bg-primary/10"
                 >
                   {skill}
-                </button>
+                </Button>
               </ActionTooltip>
             ))}
           </div>

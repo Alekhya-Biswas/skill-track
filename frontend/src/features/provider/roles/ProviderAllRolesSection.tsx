@@ -206,14 +206,16 @@ export function ProviderAllRolesSection({
             />
             {searchQuery ? (
               <ActionTooltip label="Clear search">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear role search"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <RiCloseLine className="size-3.5" />
-                </button>
+                </Button>
               </ActionTooltip>
             ) : null}
           </div>
@@ -354,13 +356,14 @@ export function ProviderAllRolesSection({
                   return (
                     <TableRow key={role.id}>
                       <TableCell className="max-w-md whitespace-normal">
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
                           onClick={() => onInspectRole(entry)}
-                          className="text-left font-medium text-foreground transition-colors hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+                          className="h-auto p-0 text-left text-sm font-medium whitespace-normal text-foreground hover:text-primary"
                         >
                           {role.title}
-                        </button>
+                        </Button>
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {role.requiredSkills.map((skill) => {
                             const covered = coveredKeys.has(skill.toLowerCase())
@@ -435,13 +438,14 @@ export function ProviderAllRolesSection({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <Badge variant="outline">{role.category}</Badge>
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
                             onClick={() => onInspectRole(entry)}
-                            className="mt-2 block text-left text-sm font-semibold text-foreground transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
+                            className="mt-2 block h-auto p-0 text-left text-sm font-semibold whitespace-normal text-foreground hover:text-primary"
                           >
                             {role.title}
-                          </button>
+                          </Button>
                         </div>
 
                         <div className="shrink-0 rounded-md border bg-muted/40 px-2 py-1 text-xs font-semibold tabular-nums">

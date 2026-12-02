@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   RiAddLine,
   RiAlertLine,
@@ -18,11 +18,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { ADMIN_STORE_UPDATED_EVENT } from '@/features/admin/admin-data'
 import {
-  INITIAL_ADMIN_TASKS,
   buildAdminCalendarEvents,
   type AdminTaskItem,
 } from '@/features/admin/sidebar/admin-sidebar-data'
+import { buildDynamicAdminQueueTasks } from '@/features/shared/platform-sync'
 
 interface AdminActivitySidebarProps {
   open: boolean
@@ -37,9 +38,31 @@ export function AdminActivitySidebar({
 }: AdminActivitySidebarProps) {
   const navigate = useNavigate()
   const [today] = useState(() => new Date())
-  const [tasks, setTasks] = useState<AdminTaskItem[]>(INITIAL_ADMIN_TASKS)
+  const [storeRevision, setStoreRevision] = useState(0)
+  const [customTasks, setCustomTasks] = useState<AdminTaskItem[]>([])
+  const [completedDynamicIds, setCompletedDynamicIds] = useState<string[]>([])
+  const [dismissedIds, setDismissedIds] = useState<string[]>([])
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [showAddInput, setShowAddInput] = useState(false)
+
+  useEffect(() => {
+    const syncStore = () => setStoreRevision((prev) => prev + 1)
+    window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    }
+  }, [])
+
+  const tasks = useMemo(() => {
+    void storeRevision
+    const dynamicTasks = buildDynamicAdminQueueTasks().map((task) => ({
+      ...task,
+      completed: completedDynamicIds.includes(task.id),
+    }))
+    return [...customTasks, ...dynamicTasks].filter(
+      (task) => !dismissedIds.includes(task.id),
+    )
+  }, [completedDynamicIds, customTasks, dismissedIds, storeRevision])
 
   const events = useMemo(() => buildAdminCalendarEvents(today), [today])
 
@@ -58,15 +81,27 @@ export function AdminActivitySidebar({
   }
 
   const toggleTask = (id: string) => {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task,
-      ),
+    const isCustom = customTasks.some((task) => task.id === id)
+    if (isCustom) {
+      setCustomTasks((prev) =>
+        prev.map((task) =>
+          task.id === id ? { ...task, completed: !task.completed } : task,
+        ),
+      )
+      return
+    }
+    setCompletedDynamicIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     )
   }
 
   const dismissTask = (id: string) => {
-    setTasks((prev) => prev.filter((task) => task.id !== id))
+    const isCustom = customTasks.some((task) => task.id === id)
+    if (isCustom) {
+      setCustomTasks((prev) => prev.filter((task) => task.id !== id))
+      return
+    }
+    setDismissedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
   const handleAddTask = (event: React.FormEvent) => {
@@ -81,7 +116,7 @@ export function AdminActivitySidebar({
       priority: 'normal',
       completed: false,
     }
-    setTasks((prev) => [created, ...prev])
+    setCustomTasks((prev) => [created, ...prev])
     setNewTaskTitle('')
     setShowAddInput(false)
     toast.success('Added admin task.')

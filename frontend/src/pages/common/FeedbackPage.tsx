@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import {
+  FEEDBACK_STORE_UPDATED_EVENT,
   buildProviderCourseReviews,
   getActiveFeedbackAuthor,
   isFeedbackOwnedByRole,
@@ -20,10 +22,15 @@ import { FeedbackComposerCard } from '@/features/feedback/FeedbackComposerCard'
 import { FeedbackFeedSection } from '@/features/feedback/FeedbackFeedSection'
 import { FeedbackSummaryCards } from '@/features/feedback/FeedbackSummaryCards'
 import { ProviderCourseReviewsSection } from '@/features/feedback/ProviderCourseReviewsSection'
-import { INITIAL_PROVIDER_COURSES } from '@/features/provider/courses/provider-courses-data'
+import {
+  PROVIDER_STORE_UPDATED_EVENT,
+  loadProviderCourses,
+} from '@/features/provider/provider-store'
+import { STUDENT_STORE_UPDATED_EVENT } from '@/features/student/student-store'
 import { useHeaderTabCounts } from '@/hooks/useHeaderTabCounts'
 import { toDateKey } from '@/lib/calendar'
 import { getRoleFromPathname, type DashboardRoleKey } from '@/routes/navigation'
+import type { ProviderCourse } from '@/types/provider'
 
 function resolveFeedbackTab(
   rawTab: string | null,
@@ -61,22 +68,42 @@ export default function CommonFeedbackPage() {
   const roleKey = getRoleFromPathname(pathname)
   const activeTab = resolveFeedbackTab(searchParams.get('tab'), roleKey)
 
-  const { authorRole, authorName, roleLabel } = useMemo(
-    () => getActiveFeedbackAuthor(roleKey),
-    [roleKey],
-  )
-
   const [items, setItems] = useState<FeedbackEntry[]>(loadFeedbackItems)
+  const [providerCourses, setProviderCourses] =
+    useState<ProviderCourse[]>(loadProviderCourses)
   const [providerReplies, setProviderReplies] = useState<
     Record<string, string>
   >(loadProviderReviewReplies)
+  const [authorVersion, setAuthorVersion] = useState(0)
+
+  useEffect(() => {
+    const syncStores = () => {
+      setItems(loadFeedbackItems())
+      setProviderCourses(loadProviderCourses())
+      setProviderReplies(loadProviderReviewReplies())
+      setAuthorVersion((v) => v + 1)
+    }
+    window.addEventListener(FEEDBACK_STORE_UPDATED_EVENT, syncStores)
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStores)
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncStores)
+    return () => {
+      window.removeEventListener(FEEDBACK_STORE_UPDATED_EVENT, syncStores)
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStores)
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncStores)
+    }
+  }, [])
+
+  const { authorRole, authorName, roleLabel } = useMemo(() => {
+    void authorVersion
+    return getActiveFeedbackAuthor(roleKey)
+  }, [authorVersion, roleKey])
 
   const providerCourseReviews = useMemo(
     () =>
       roleKey === 'provider'
-        ? buildProviderCourseReviews(INITIAL_PROVIDER_COURSES, providerReplies)
+        ? buildProviderCourseReviews(providerCourses, providerReplies)
         : [],
-    [providerReplies, roleKey],
+    [providerCourses, providerReplies, roleKey],
   )
 
   const tabCounts = useMemo(() => {
@@ -109,7 +136,7 @@ export default function CommonFeedbackPage() {
     }
   }, [authorName, authorRole, items, providerCourseReviews.length, roleKey])
 
-  useHeaderTabCounts(pathname, tabCounts)
+  useHeaderTabCounts(pathname, tabCounts, { tone: 'neutral' })
 
   const switchTab = (nextTab: FeedbackTabValue) => {
     setSearchParams({ tab: nextTab }, { replace: true })
@@ -226,7 +253,7 @@ export default function CommonFeedbackPage() {
         items={items}
         authorName={authorName}
         courseReviews={providerCourseReviews}
-        totalProviderCourses={INITIAL_PROVIDER_COURSES.length}
+        totalProviderCourses={providerCourses.length}
       />
 
       <Tabs
@@ -238,6 +265,8 @@ export default function CommonFeedbackPage() {
         }}
         className="flex flex-col gap-4"
       >
+        <MobilePageTabs pathname={pathname} />
+
         {roleKey === 'admin' ? (
           <FeedbackFeedSection
             roleKey={roleKey}
@@ -254,7 +283,7 @@ export default function CommonFeedbackPage() {
           <>
             <TabsContent value="reviews">
               <ProviderCourseReviewsSection
-                courses={INITIAL_PROVIDER_COURSES}
+                courses={providerCourses}
                 reviews={providerCourseReviews}
                 onSaveReply={handleSaveProviderReply}
               />

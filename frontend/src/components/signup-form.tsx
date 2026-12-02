@@ -15,8 +15,29 @@ import {
   FieldSeparator,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/paths'
+
+type SignupRole = 'student' | 'provider'
+
+const SIGNUP_ROLE_LABELS: Record<SignupRole, string> = {
+  student: 'Student Account',
+  provider: 'Course Provider Account',
+}
+
+const SIGNUP_ROLE_ROUTES: Record<SignupRole, string> = {
+  student: ROUTES.student.dashboard,
+  provider: ROUTES.provider.dashboard,
+}
 
 export function SignupForm({
   className,
@@ -24,6 +45,7 @@ export function SignupForm({
 }: React.ComponentProps<'form'>) {
   const navigate = useNavigate()
   const [step, setStep] = useState<'details' | 'otp'>('details')
+  const [role, setRole] = useState<SignupRole>('student')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -70,8 +92,8 @@ export function SignupForm({
           submitLabel="Verify & Create Account"
           onBack={() => setStep('details')}
           onVerified={() => {
-            toast.success('Account verified and created.')
-            navigate(ROUTES.student.dashboard)
+            toast.success(`${SIGNUP_ROLE_LABELS[role]} verified and created.`)
+            navigate(SIGNUP_ROLE_ROUTES[role])
           }}
         />
       </motion.div>
@@ -93,6 +115,37 @@ export function SignupForm({
           </p>
         </div>
         <Field>
+          <FieldLabel htmlFor="signup-role">Account Role</FieldLabel>
+          <Select
+            value={role}
+            onValueChange={(value) => {
+              if (value) setRole(value as SignupRole)
+            }}
+          >
+            <SelectTrigger
+              id="signup-role"
+              className="w-full"
+              aria-label="Account Role"
+            >
+              <SelectValue>
+                {(value: string | null) =>
+                  SIGNUP_ROLE_LABELS[(value as SignupRole) ?? 'student'] ??
+                  SIGNUP_ROLE_LABELS.student
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Register As</SelectLabel>
+                <SelectItem value="student">Student Account</SelectItem>
+                <SelectItem value="provider">
+                  Course Provider Account
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
           <FieldLabel htmlFor="name">Full Name</FieldLabel>
           <Input
             id="name"
@@ -104,7 +157,6 @@ export function SignupForm({
             }}
             placeholder="John Doe"
             required
-            className="bg-background"
           />
         </Field>
         <Field>
@@ -119,7 +171,6 @@ export function SignupForm({
             }}
             placeholder="m@example.com"
             required
-            className="bg-background"
           />
           <FieldDescription>
             We&apos;ll use this to contact you. We will not share your email
@@ -137,7 +188,6 @@ export function SignupForm({
               if (error) setError(null)
             }}
             required
-            className="bg-background"
           />
           <FieldDescription>
             Must be at least 8 characters long.
@@ -154,7 +204,6 @@ export function SignupForm({
               if (error) setError(null)
             }}
             required
-            className="bg-background"
           />
           <FieldDescription>Please confirm your password.</FieldDescription>
         </Field>
@@ -168,8 +217,10 @@ export function SignupForm({
             variant="outline"
             type="button"
             onClick={() => {
-              toast.success('Signed up with GitHub.')
-              navigate(ROUTES.student.dashboard)
+              toast.success(
+                `Signed up with GitHub for ${SIGNUP_ROLE_LABELS[role]}.`,
+              )
+              navigate(SIGNUP_ROLE_ROUTES[role])
             }}
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -180,9 +231,14 @@ export function SignupForm({
             </svg>
             Sign up with GitHub
           </Button>
-          <FieldDescription className="px-6 text-center">
+          <FieldDescription className="text-center">
             Already have an account?{' '}
-            <Link to={ROUTES.public.login}>Sign in</Link>
+            <Link
+              to={ROUTES.public.login}
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Login
+            </Link>
           </FieldDescription>
         </Field>
       </FieldGroup>

@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { ProviderProfileFormSections } from '@/features/provider/profile/ProviderProfileFormSections'
 import { ProviderProfileOverviewCard } from '@/features/provider/profile/ProviderProfileOverviewCard'
 import {
-  INITIAL_PROVIDER_PROFILE,
   areProviderProfilesEqual,
   getFirstProviderErrorCategory,
   normalizeProviderProfile,
@@ -15,6 +14,10 @@ import {
   type ProviderProfileErrorKey,
   type ProviderProfileErrors,
 } from '@/features/provider/profile/provider-profile-data'
+import {
+  loadProviderProfile,
+  saveProviderProfile,
+} from '@/features/provider/provider-store'
 import type { Address } from '@/types/common'
 import type { ProviderProfile } from '@/types/provider'
 
@@ -22,12 +25,10 @@ export default function ProviderProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = resolveProviderProfileCategory(searchParams.get('tab'))
 
-  const [savedProfile, setSavedProfile] = useState<ProviderProfile>(
-    INITIAL_PROVIDER_PROFILE,
-  )
-  const [draftProfile, setDraftProfile] = useState<ProviderProfile>(
-    INITIAL_PROVIDER_PROFILE,
-  )
+  const [savedProfile, setSavedProfile] =
+    useState<ProviderProfile>(loadProviderProfile)
+  const [draftProfile, setDraftProfile] =
+    useState<ProviderProfile>(loadProviderProfile)
   const [errors, setErrors] = useState<ProviderProfileErrors>({})
   const [errorAlertVisible, setErrorAlertVisible] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
@@ -94,6 +95,7 @@ export default function ProviderProfilePage() {
 
     const normalized = normalizeProviderProfile(draftProfile)
     setSavedProfile(normalized)
+    saveProviderProfile(normalized)
     setDraftProfile(normalized)
     setErrors({})
     setErrorAlertVisible(false)

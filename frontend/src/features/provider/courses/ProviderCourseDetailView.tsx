@@ -784,13 +784,16 @@ export function ProviderCourseDetailView({
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
                             onClick={() => setProfileTarget(student)}
-                            className="truncate text-left text-sm font-semibold text-foreground transition-colors hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+                            className="h-auto min-w-0 justify-start p-0 text-left text-sm font-semibold text-foreground hover:text-primary"
                           >
-                            {student.profile.name}
-                          </button>
+                            <span className="truncate">
+                              {student.profile.name}
+                            </span>
+                          </Button>
                           <Badge
                             variant={isKicked ? 'destructive' : 'secondary'}
                             className="text-[11px]"

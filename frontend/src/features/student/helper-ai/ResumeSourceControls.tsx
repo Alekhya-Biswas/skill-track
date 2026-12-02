@@ -134,7 +134,7 @@ export function ResumeSourceControls({
       </div>
 
       {pendingBinaryFileName ? (
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+        <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           Selected "{pendingBinaryFileName}". Browser scans inspect plain text,
           so paste your resume sections below before running the check.
         </p>

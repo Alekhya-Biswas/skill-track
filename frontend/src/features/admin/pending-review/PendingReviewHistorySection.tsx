@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import {
   RiBuildingLine,
   RiCheckDoubleLine,
@@ -13,6 +14,8 @@ import {
 } from '@remixicon/react'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
+import { InteractiveCardFrame } from '@/components/shared/MotionPrimitives'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -33,8 +36,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { formatAdminAddress } from '@/features/admin/admin-data'
 import { PROVIDER_TYPE_LABELS } from '@/features/provider/profile/provider-profile-data'
+import { useViewMode } from '@/hooks/useViewMode'
 import { getInitials } from '@/lib/utils'
 import type {
   PendingReviewDecisionRecord,
@@ -62,6 +74,7 @@ export function PendingReviewHistorySection({
 }: PendingReviewHistorySectionProps) {
   const [search, setSearch] = useState('')
   const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>('ALL')
+  const [viewMode, setViewMode] = useViewMode('admin-pending-history', 'list')
 
   const filteredDecisions = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -97,7 +110,7 @@ export function PendingReviewHistorySection({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
               <RiCheckDoubleLine className="size-4 text-primary" />
@@ -108,6 +121,11 @@ export function PendingReviewHistorySection({
               registrations with documented reasons
             </CardDescription>
           </div>
+          <ViewModeToggle
+            value={viewMode}
+            onChange={setViewMode}
+            ariaLabel="Switch review history layout"
+          />
         </div>
       </CardHeader>
 
@@ -199,120 +217,241 @@ export function PendingReviewHistorySection({
               </Button>
             ) : null}
           </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {filteredDecisions.map((entry) => {
-              const isRejected = entry.outcome === 'REJECTED'
+        ) : viewMode === 'list' ? (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Owner &amp; Location</TableHead>
+                  <TableHead>Outcome</TableHead>
+                  <TableHead>Timeline</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredDecisions.map((entry) => {
+                  const isRejected = entry.outcome === 'REJECTED'
 
-              return (
-                <div
-                  key={`${entry.provider.id}-${entry.reviewedAt}-${entry.outcome}`}
-                  className="flex flex-col gap-3 rounded-lg border bg-card p-4"
-                >
-                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <Avatar className="size-9 shrink-0">
-                        <AvatarFallback className="text-xs">
-                          {getInitials(entry.provider.name, 'PR')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-foreground">
-                            {entry.provider.name}
-                          </span>
-                          <Badge
-                            variant="outline"
-                            className="font-mono text-[10px]"
-                          >
-                            {entry.provider.id}
-                          </Badge>
-                          <Badge
-                            variant={
-                              entry.provider.providerType === 'GOVERNMENT'
-                                ? 'secondary'
-                                : 'outline'
-                            }
-                            className="text-[10px]"
-                          >
-                            {entry.provider.providerType === 'GOVERNMENT' ? (
-                              <RiGovernmentLine />
-                            ) : (
-                              <RiBuildingLine />
-                            )}
-                            {PROVIDER_TYPE_LABELS[entry.provider.providerType]}
-                          </Badge>
+                  return (
+                    <TableRow
+                      key={`${entry.provider.id}-${entry.reviewedAt}-${entry.outcome}`}
+                    >
+                      <TableCell className="max-w-sm whitespace-normal">
+                        <div className="flex items-start gap-2.5">
+                          <Avatar className="size-8 shrink-0">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(entry.provider.name, 'PR')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-foreground">
+                                {entry.provider.name}
+                              </span>
+                              <Badge
+                                variant="outline"
+                                className="font-mono text-[10px]"
+                              >
+                                {entry.provider.id}
+                              </Badge>
+                              <Badge
+                                variant={
+                                  entry.provider.providerType === 'GOVERNMENT'
+                                    ? 'secondary'
+                                    : 'outline'
+                                }
+                                className="text-[10px]"
+                              >
+                                {entry.provider.providerType === 'GOVERNMENT' ? (
+                                  <RiGovernmentLine />
+                                ) : (
+                                  <RiBuildingLine />
+                                )}
+                                {PROVIDER_TYPE_LABELS[entry.provider.providerType]}
+                              </Badge>
+                            </div>
+                            {isRejected && entry.reason ? (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                <span className="font-medium text-destructive">
+                                  Reason:{' '}
+                                </span>
+                                {entry.reason}
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1">
-                            <RiUserLine className="size-3.5" />
-                            {entry.provider.ownerName}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <RiMapPinLine className="size-3.5" />
-                            {formatAdminAddress(entry.provider.address)}
+                      </TableCell>
+                      <TableCell className="max-w-xs whitespace-normal text-xs text-muted-foreground">
+                        <div className="font-medium text-foreground">
+                          {entry.provider.ownerName}
+                        </div>
+                        <div className="line-clamp-1">
+                          {formatAdminAddress(entry.provider.address)}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={isRejected ? 'destructive' : 'default'}>
+                          {isRejected ? (
+                            <RiCloseCircleLine />
+                          ) : (
+                            <RiCheckDoubleLine />
+                          )}
+                          {isRejected ? 'Rejected' : 'Approved'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">
+                        <div>Reviewed {entry.reviewedAt}</div>
+                        <div>Submitted {entry.provider.submittedAt}</div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          {isRejected ? (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onReopenRejected(entry)}
+                            >
+                              <RiRestartLine />
+                              Move Back to Queue
+                            </Button>
+                          ) : null}
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => onInspectDecision(entry)}
+                          >
+                            <RiEyeLine />
+                            Inspect Details
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            <AnimatePresence mode="popLayout">
+              {filteredDecisions.map((entry) => {
+                const isRejected = entry.outcome === 'REJECTED'
+
+                return (
+                  <InteractiveCardFrame
+                    key={`${entry.provider.id}-${entry.reviewedAt}-${entry.outcome}`}
+                    className="flex flex-col justify-between gap-3 rounded-lg border bg-card p-4"
+                  >
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Avatar className="size-9 shrink-0">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(entry.provider.name, 'PR')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold text-foreground">
+                                {entry.provider.name}
+                              </span>
+                              <Badge
+                                variant="outline"
+                                className="font-mono text-[10px]"
+                              >
+                                {entry.provider.id}
+                              </Badge>
+                              <Badge
+                                variant={
+                                  entry.provider.providerType === 'GOVERNMENT'
+                                    ? 'secondary'
+                                    : 'outline'
+                                }
+                                className="text-[10px]"
+                              >
+                                {entry.provider.providerType === 'GOVERNMENT' ? (
+                                  <RiGovernmentLine />
+                                ) : (
+                                  <RiBuildingLine />
+                                )}
+                                {PROVIDER_TYPE_LABELS[entry.provider.providerType]}
+                              </Badge>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                              <span className="inline-flex items-center gap-1">
+                                <RiUserLine className="size-3.5" />
+                                {entry.provider.ownerName}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <RiMapPinLine className="size-3.5" />
+                                {formatAdminAddress(entry.provider.address)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          <Badge variant={isRejected ? 'destructive' : 'default'}>
+                            {isRejected ? (
+                              <RiCloseCircleLine />
+                            ) : (
+                              <RiCheckDoubleLine />
+                            )}
+                            {isRejected ? 'Rejected' : 'Approved'}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            Reviewed {entry.reviewedAt}
                           </span>
                         </div>
                       </div>
+
+                      {isRejected && entry.reason ? (
+                        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-foreground">
+                          <span className="font-semibold text-destructive">
+                            Rejection reason:{' '}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {entry.reason}
+                          </span>
+                        </div>
+                      ) : null}
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Badge variant={isRejected ? 'destructive' : 'default'}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs text-muted-foreground">
+                      <span className="tabular-nums">
+                        Submitted {entry.provider.submittedAt}
+                      </span>
+
+                      <div className="flex items-center gap-2">
                         {isRejected ? (
-                          <RiCloseCircleLine />
-                        ) : (
-                          <RiCheckDoubleLine />
-                        )}
-                        {isRejected ? 'Rejected' : 'Approved'}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        Reviewed {entry.reviewedAt}
-                      </span>
-                    </div>
-                  </div>
-
-                  {isRejected && entry.reason ? (
-                    <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-foreground">
-                      <span className="font-semibold text-destructive">
-                        Rejection reason:{' '}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {entry.reason}
-                      </span>
-                    </div>
-                  ) : null}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs text-muted-foreground">
-                    <span className="tabular-nums">
-                      Submitted {entry.provider.submittedAt}
-                    </span>
-
-                    <div className="flex items-center gap-2">
-                      {isRejected ? (
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => onReopenRejected(entry)}
+                          >
+                            <RiRestartLine />
+                            Move Back to Queue
+                          </Button>
+                        ) : null}
                         <Button
                           type="button"
                           size="xs"
                           variant="outline"
-                          onClick={() => onReopenRejected(entry)}
+                          onClick={() => onInspectDecision(entry)}
                         >
-                          <RiRestartLine />
-                          Move Back to Queue
+                          <RiEyeLine />
+                          Inspect Details
                         </Button>
-                      ) : null}
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => onInspectDecision(entry)}
-                      >
-                        <RiEyeLine />
-                        Inspect Details
-                      </Button>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )
-            })}
+                  </InteractiveCardFrame>
+                )
+              })}
+            </AnimatePresence>
           </div>
         )}
       </CardContent>

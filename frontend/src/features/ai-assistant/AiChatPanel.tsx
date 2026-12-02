@@ -310,10 +310,11 @@ export function AiChatPanel({
                     />
                   </form>
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => handleSelectThread(thread.id)}
-                    className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                    className="h-auto min-w-0 flex-1 items-start justify-start gap-2 px-1 py-1 text-left font-normal whitespace-normal hover:bg-transparent"
                   >
                     <RiChat3Line className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
@@ -325,7 +326,7 @@ export function AiChatPanel({
                         {thread.messages.length === 1 ? 'msg' : 'msgs'}
                       </div>
                     </div>
-                  </button>
+                  </Button>
                 )}
 
                 {!isEditing ? (
@@ -470,9 +471,11 @@ export function AiChatPanel({
                   <ActionTooltip label="Switch or start conversation" side="bottom">
                     <DropdownMenuTrigger
                       render={
-                        <button
+                        <Button
                           type="button"
-                          className="inline-flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-sm font-semibold transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                          variant="ghost"
+                          size="xs"
+                          className="h-auto min-w-0 justify-start gap-1 px-1.5 py-0.5 text-left text-sm font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                         />
                       }
                     >
@@ -593,14 +596,16 @@ export function AiChatPanel({
               }
               side="bottom"
             >
-              <button
+              <Button
                 type="button"
+                variant={aiCanSeePage ? 'outline' : 'secondary'}
+                size="xs"
                 aria-pressed={aiCanSeePage}
                 onClick={onToggleAiCanSeePage}
                 className={
                   aiCanSeePage
-                    ? 'flex w-full items-center justify-between gap-2 rounded-md border border-sky-500/30 bg-sky-500/8 px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-sky-500/14'
-                    : 'flex w-full items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+                    ? 'h-auto w-full justify-between gap-2 border-sky-500/30 bg-sky-500/8 px-2 py-1 text-[11px] font-medium text-foreground hover:bg-sky-500/14'
+                    : 'h-auto w-full justify-between gap-2 border-border bg-muted/40 px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
                 }
               >
                 <span className="flex min-w-0 items-center gap-1.5">
@@ -618,7 +623,7 @@ export function AiChatPanel({
                 <span className="shrink-0 text-[10px] text-muted-foreground">
                   {aiCanSeePage ? 'Turn off' : 'Turn on'}
                 </span>
-              </button>
+              </Button>
             </ActionTooltip>
           ) : (
             <div className="text-[11px] font-medium text-muted-foreground">
@@ -765,10 +770,12 @@ export function AiChatPanel({
                           <MessageFooter className="h-4.5 justify-between px-1 text-[10px]">
                             <span>{message.createdAt}</span>
                             <ActionTooltip label="Copy AI response">
-                              <button
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="xs"
                                 onClick={() => handleCopyMessage(message)}
-                                className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                className="h-4.5 gap-1 rounded px-1 py-0 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {copiedMsgId === message.id ? (
                                   <RiCheckLine className="size-3" />
@@ -780,7 +787,7 @@ export function AiChatPanel({
                                     ? 'Copied'
                                     : 'Copy'}
                                 </span>
-                              </button>
+                              </Button>
                             </ActionTooltip>
                           </MessageFooter>
                         </MessageContent>

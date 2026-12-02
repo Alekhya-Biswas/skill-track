@@ -1,5 +1,7 @@
 import { INITIAL_PROVIDER_COURSES } from '@/features/provider/courses/provider-courses-data'
+import { loadProviderProfile } from '@/features/provider/provider-store'
 import { INITIAL_STUDENT_PROFILE } from '@/features/student/profile/student-profile-data'
+import { loadStudentProfile } from '@/features/student/student-store'
 import type { DashboardRoleKey } from '@/routes/navigation'
 import type {
   CourseStatus,
@@ -89,9 +91,17 @@ export const FEEDBACK_RATING_LABELS: Record<number, string> = {
   5: 'Excellent',
 }
 
+export const FEEDBACK_STORE_UPDATED_EVENT = 'skilltrack:feedback-store-updated'
+
 const FEEDBACK_STORAGE_KEY = 'skilltrack-shared-feedback-items-v1'
 const PROVIDER_REVIEW_REPLIES_KEY =
   'skilltrack-provider-course-review-replies-v1'
+
+function notifyFeedbackStoreUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(FEEDBACK_STORE_UPDATED_EVENT))
+  }
+}
 
 export function getActiveFeedbackAuthor(role: DashboardRoleKey): {
   authorRole: FeedbackAuthorRole
@@ -101,13 +111,13 @@ export function getActiveFeedbackAuthor(role: DashboardRoleKey): {
   if (role === 'provider') {
     return {
       authorRole: 'provider',
-      authorName: 'Apex Cloud Academy',
+      authorName: loadProviderProfile().name,
       roleLabel: 'Course Provider',
     }
   }
   return {
     authorRole: 'student',
-    authorName: INITIAL_STUDENT_PROFILE.name,
+    authorName: loadStudentProfile().name,
     roleLabel: 'Student',
   }
 }
@@ -221,6 +231,7 @@ export function loadFeedbackItems(): FeedbackEntry[] {
 export function saveFeedbackItems(items: FeedbackEntry[]): void {
   try {
     localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(items))
+    notifyFeedbackStoreUpdated()
   } catch {
     // Ignore storage access errors
   }
@@ -243,6 +254,7 @@ export function saveProviderReviewReplies(
 ): void {
   try {
     localStorage.setItem(PROVIDER_REVIEW_REPLIES_KEY, JSON.stringify(replies))
+    notifyFeedbackStoreUpdated()
   } catch {
     // Ignore storage access errors
   }

@@ -28,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import type { ProviderCourseReviewItem } from '@/features/feedback/feedback-data'
 import { COURSE_STATUS_LABELS } from '@/features/provider/courses/provider-courses-data'
@@ -37,6 +36,12 @@ import { ROUTES } from '@/routes/paths'
 import type { ProviderCourse } from '@/types/provider'
 
 type ReviewSortOption = 'recent' | 'highest' | 'lowest'
+
+const REVIEW_SORT_LABELS: Record<ReviewSortOption, string> = {
+  recent: 'Most Recent',
+  highest: 'Highest Rated',
+  lowest: 'Lowest Rated',
+}
 
 interface ProviderCourseReviewsSectionProps {
   courses: ProviderCourse[]
@@ -54,6 +59,14 @@ export function ProviderCourseReviewsSection({
   const [sortBy, setSortBy] = useState<ReviewSortOption>('recent')
   const [replyingId, setReplyingId] = useState<string | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
+
+  const courseLabelMap = useMemo(() => {
+    const map: Record<string, string> = { all: 'All My Courses' }
+    for (const course of courses) {
+      map[course.id] = course.name
+    }
+    return map
+  }, [courses])
 
   const visibleReviews = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -101,11 +114,6 @@ export function ProviderCourseReviewsSection({
           </div>
         </div>
 
-        <TabsList className="w-full overflow-x-auto lg:hidden">
-          <TabsTrigger value="reviews">Course Reviews</TabsTrigger>
-          <TabsTrigger value="sent">Feedback to Admin</TabsTrigger>
-        </TabsList>
-
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_220px_150px]">
           <div className="relative">
             <RiSearchLine className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -126,7 +134,11 @@ export function ProviderCourseReviewsSection({
             }}
           >
             <SelectTrigger aria-label="Filter by course" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: string | null) =>
+                  courseLabelMap[value ?? 'all'] ?? 'All My Courses'
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All My Courses</SelectItem>
@@ -145,7 +157,12 @@ export function ProviderCourseReviewsSection({
             }}
           >
             <SelectTrigger aria-label="Sort course reviews" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: string | null) =>
+                  REVIEW_SORT_LABELS[(value as ReviewSortOption) ?? 'recent'] ??
+                  REVIEW_SORT_LABELS.recent
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">Most Recent</SelectItem>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Tabs } from '@/components/ui/tabs'
 import {
   ADMIN_STORE_UPDATED_EVENT,
@@ -74,7 +75,7 @@ export default function AdminKickedPage() {
     [kickedProviders.length, kickedStudents.length],
   )
 
-  useHeaderTabCounts(pathname, tabCounts)
+  useHeaderTabCounts(pathname, tabCounts, { tone: 'neutral' })
 
   const unifiedEntries = useMemo<UnifiedKickedEntry[]>(
     () => [
@@ -185,6 +186,8 @@ export default function AdminKickedPage() {
         }}
         className="flex flex-col gap-4"
       >
+        <MobilePageTabs pathname={pathname} />
+
         <AdminKickedSection
           entries={unifiedEntries}
           activeTab={activeTab}

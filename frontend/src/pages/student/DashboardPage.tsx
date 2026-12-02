@@ -3,8 +3,10 @@ import { motion } from 'framer-motion'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { DashboardSkeleton } from '@/components/shared/DashboardSkeleton'
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
+import { ADMIN_STORE_UPDATED_EVENT } from '@/features/admin/admin-data'
+import { syncStudentEnrollmentsWithModeration } from '@/features/shared/platform-sync'
 import { CertificatesSection } from '@/features/student/dashboard/CertificatesSection'
 import { EnrolledCoursesSection } from '@/features/student/dashboard/EnrolledCoursesSection'
 import { PortfolioSection } from '@/features/student/dashboard/PortfolioSection'
@@ -13,18 +15,26 @@ import { StudyOverviewSection } from '@/features/student/dashboard/StudyOverview
 import {
   ALTERNATIVE_COURSE_OFFERS,
   AVAILABLE_CAREER_ROLES,
-  INITIAL_COUPONS,
   INITIAL_COVERED_SKILLS,
-  INITIAL_ENROLLMENTS,
-  INITIAL_PROJECTS,
-  INITIAL_RESUMES,
   INITIAL_STUDY_CONSISTENCY,
 } from '@/features/student/dashboard/student-dashboard-data'
 import { computeSkillStats } from '@/features/student/dashboard/student-skill-utils'
 import { StudentSummaryCards } from '@/features/student/dashboard/StudentSummaryCards'
+import {
+  STUDENT_STORE_UPDATED_EVENT,
+  loadStudentCoupons,
+  loadStudentEnrollments,
+  loadStudentProjects,
+  loadStudentResumes,
+  saveStudentCoupons,
+  saveStudentEnrollments,
+  saveStudentProjects,
+  saveStudentResumes,
+} from '@/features/student/student-store'
 import { useStudentCertificates } from '@/hooks/useStudentCertificates'
 import { useStudentGoalRoles } from '@/hooks/useStudentGoalRoles'
 import { FAST_TRANSITION } from '@/lib/motion'
+import { ROUTES } from '@/routes/paths'
 import type {
   AlternativeCourseOffer,
   StudentCertificate,
@@ -33,8 +43,6 @@ import type {
   StudentProject,
   StudentResume,
 } from '@/types/student'
-
-const DASHBOARD_LOAD_DELAY_MS = 380
 
 type DashboardTab =
   | 'enrolled'
@@ -59,23 +67,34 @@ function resolveDashboardTab(rawTab: string | null): DashboardTab {
 }
 
 export default function StudentDashboardPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = resolveDashboardTab(searchParams.get('tab'))
 
-  const [isLoading, setIsLoading] = useState(true)
   const { selectedRoleIds, addGoalRole, removeGoalRole } = useStudentGoalRoles()
   const { certificates, addCertificate } = useStudentCertificates()
-  const [enrollments, setEnrollments] =
-    useState<StudentEnrollment[]>(INITIAL_ENROLLMENTS)
-  const [coupons, setCoupons] = useState<StudentCoupon[]>(INITIAL_COUPONS)
-  const [projects, setProjects] = useState<StudentProject[]>(INITIAL_PROJECTS)
-  const [resumes, setResumes] = useState<StudentResume[]>(INITIAL_RESUMES)
+  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>(() =>
+    syncStudentEnrollmentsWithModeration(loadStudentEnrollments()),
+  )
+  const [coupons, setCoupons] = useState<StudentCoupon[]>(loadStudentCoupons)
+  const [projects, setProjects] =
+    useState<StudentProject[]>(loadStudentProjects)
+  const [resumes, setResumes] = useState<StudentResume[]>(loadStudentResumes)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setIsLoading(false)
-    }, DASHBOARD_LOAD_DELAY_MS)
-    return () => window.clearTimeout(timer)
+    const syncStore = () => {
+      setEnrollments(
+        syncStudentEnrollmentsWithModeration(loadStudentEnrollments()),
+      )
+      setCoupons(loadStudentCoupons())
+      setProjects(loadStudentProjects())
+      setResumes(loadStudentResumes())
+    }
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
+    window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
+      window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    }
   }, [])
 
   const selectedRoles = useMemo(
@@ -105,19 +124,21 @@ export default function StudentDashboardPage() {
   }
 
   const handleReviseCourse = (enrollmentId: string) => {
-    setEnrollments((prev) =>
-      prev.map((item) =>
+    setEnrollments((prev) => {
+      const next = prev.map((item) =>
         item.id === enrollmentId
           ? {
               ...item,
-              status: 'IN_PROGRESS',
+              status: 'IN_PROGRESS' as const,
               progressPercent: 0,
               lastWatchedVideoId: 'vid-01',
               lastWatchedVideoTitle: 'Lesson 1: Course Introduction',
             }
           : item,
-      ),
-    )
+      )
+      saveStudentEnrollments(next)
+      return next
+    })
     toast.success(
       'Course restarted from the beginning. Your earned certificate stays intact.',
     )
@@ -132,11 +153,13 @@ export default function StudentDashboardPage() {
   }
 
   const handleRequestRejoin = (enrollmentId: string, _message: string) => {
-    setEnrollments((prev) =>
-      prev.map((item) =>
+    setEnrollments((prev) => {
+      const next = prev.map((item) =>
         item.id === enrollmentId ? { ...item, rejoinRequested: true } : item,
-      ),
-    )
+      )
+      saveStudentEnrollments(next)
+      return next
+    })
     toast.success('Rejoin request sent to course provider.')
   }
 
@@ -176,19 +199,27 @@ export default function StudentDashboardPage() {
       sourceCourseName: source.courseName,
     }
 
-    setEnrollments((prev) => [
-      replacementEnrollment,
-      ...prev.map((item) =>
-        item.id === enrollmentId
-          ? {
-              ...item,
-              remedyEligible: false,
-              remedyClaimedCourseName: offer.courseName,
-            }
-          : item,
-      ),
-    ])
-    setCoupons((prev) => [newCoupon, ...prev])
+    setEnrollments((prev) => {
+      const next = [
+        replacementEnrollment,
+        ...prev.map((item) =>
+          item.id === enrollmentId
+            ? {
+                ...item,
+                remedyEligible: false,
+                remedyClaimedCourseName: offer.courseName,
+              }
+            : item,
+        ),
+      ]
+      saveStudentEnrollments(next)
+      return next
+    })
+    setCoupons((prev) => {
+      const next = [newCoupon, ...prev]
+      saveStudentCoupons(next)
+      return next
+    })
     toast.success(
       `Enrolled free in "${offer.courseName}" and issued 95% coupon ${newCoupon.code}.`,
       {
@@ -210,44 +241,57 @@ export default function StudentDashboardPage() {
   }
 
   const handleAddProject = (project: Omit<StudentProject, 'id'>) => {
-    const next: StudentProject = {
+    const nextProject: StudentProject = {
       ...project,
       id: `proj-${Date.now()}`,
     }
-    setProjects((prev) => [next, ...prev])
-    toast.success(`Attached project "${next.title}".`)
+    setProjects((prev) => {
+      const next = [nextProject, ...prev]
+      saveStudentProjects(next)
+      return next
+    })
+    toast.success(`Attached project "${nextProject.title}".`)
   }
 
   const handleAddResume = (
     resume: Omit<StudentResume, 'id' | 'uploadedAt'>,
   ) => {
-    const next: StudentResume = {
+    const nextResume: StudentResume = {
       ...resume,
       id: `res-${Date.now()}`,
       uploadedAt: new Date().toISOString().slice(0, 10),
     }
-    setResumes((prev) => [next, ...prev])
-    toast.success(`Uploaded resume "${next.label}".`)
+    setResumes((prev) => {
+      const next = [nextResume, ...prev]
+      saveStudentResumes(next)
+      return next
+    })
+    toast.success(`Uploaded resume "${nextResume.label}".`)
   }
 
   const handleSetPrimaryResume = (resumeId: string) => {
-    setResumes((prev) =>
-      prev.map((item) => ({ ...item, isPrimary: item.id === resumeId })),
-    )
+    setResumes((prev) => {
+      const next = prev.map((item) => ({
+        ...item,
+        isPrimary: item.id === resumeId,
+      }))
+      saveStudentResumes(next)
+      return next
+    })
     toast.success('Updated primary resume.')
   }
 
   const handleRemoveResume = (resumeId: string) => {
-    setResumes((prev) => prev.filter((item) => item.id !== resumeId))
+    setResumes((prev) => {
+      const next = prev.filter((item) => item.id !== resumeId)
+      saveStudentResumes(next)
+      return next
+    })
     toast.success('Removed resume.')
   }
 
-  if (isLoading) {
-    return <DashboardSkeleton />
-  }
-
   return (
-    <div className="flex flex-col gap-4 md:gap-6">
+    <div className="flex flex-col gap-4 px-4 lg:px-6 md:gap-6">
       <StudentSummaryCards
         coveredUniqueSkills={skillStats.coveredUnique}
         totalUniqueSkills={skillStats.totalUnique}
@@ -263,8 +307,20 @@ export default function StudentDashboardPage() {
 
       <StudyOverviewSection data={INITIAL_STUDY_CONSISTENCY} />
 
-      <div className="px-4 lg:px-6">
-        <Tabs value={activeTab} className="flex flex-col gap-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (typeof value === 'string') {
+            setSearchParams(
+              { tab: resolveDashboardTab(value) },
+              { replace: true },
+            )
+          }
+        }}
+        className="flex flex-col gap-4"
+      >
+          <MobilePageTabs pathname={ROUTES.student.dashboard} />
+
           <TabsContent value="roles">
             <motion.div
               key="dash-roles"
@@ -371,8 +427,7 @@ export default function StudentDashboardPage() {
               />
             </motion.div>
           </TabsContent>
-        </Tabs>
-      </div>
+      </Tabs>
     </div>
   )
 }

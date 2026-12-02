@@ -69,6 +69,8 @@ export function PortfolioSection({
   const [resLabel, setResLabel] = useState('')
   const [resRole, setResRole] = useState('')
   const [resFile, setResFile] = useState<File | null>(null)
+  const [pendingRemoveResume, setPendingRemoveResume] =
+    useState<StudentResume | null>(null)
   const [projectsViewMode, setProjectsViewMode] = useViewMode(
     'dashboard-projects',
     'grid',
@@ -397,7 +399,7 @@ export function PortfolioSection({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Remove ${resume.label}`}
-                      onClick={() => onRemoveResume(resume.id)}
+                      onClick={() => setPendingRemoveResume(resume)}
                     >
                       <RiDeleteBinLine className="size-4 text-muted-foreground" />
                     </Button>
@@ -407,6 +409,44 @@ export function PortfolioSection({
             ))
           )}
         </CardContent>
+
+        <Dialog
+          open={Boolean(pendingRemoveResume)}
+          onOpenChange={(open) => {
+            if (!open) setPendingRemoveResume(null)
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Remove resume?</DialogTitle>
+              <DialogDescription>
+                {pendingRemoveResume
+                  ? `"${pendingRemoveResume.label}" will be removed from your saved resumes.`
+                  : 'This resume will be removed from your portfolio.'}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPendingRemoveResume(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  if (!pendingRemoveResume) return
+                  onRemoveResume(pendingRemoveResume.id)
+                  setPendingRemoveResume(null)
+                }}
+              >
+                Remove Resume
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Card>
   )
 

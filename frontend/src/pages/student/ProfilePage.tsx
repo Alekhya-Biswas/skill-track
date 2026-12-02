@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { ProfileFormSections } from '@/features/student/profile/ProfileFormSections'
 import { ProfileOverviewCard } from '@/features/student/profile/ProfileOverviewCard'
 import {
-  INITIAL_STUDENT_PROFILE,
   areProfilesEqual,
   getCategoryErrorCounts,
   getFirstErrorCategory,
@@ -16,6 +15,10 @@ import {
   type ProfileFieldErrorKey,
   type StudentProfileErrors,
 } from '@/features/student/profile/student-profile-data'
+import {
+  loadStudentProfile,
+  saveStudentProfile,
+} from '@/features/student/student-store'
 import { useStudentCertificates } from '@/hooks/useStudentCertificates'
 import type { Address } from '@/types/common'
 import type {
@@ -57,12 +60,10 @@ export default function StudentProfilePage() {
     removeCertificate,
   } = useStudentCertificates()
 
-  const [savedProfile, setSavedProfile] = useState<StudentProfile>(
-    INITIAL_STUDENT_PROFILE,
-  )
-  const [draftProfile, setDraftProfile] = useState<StudentProfile>(
-    INITIAL_STUDENT_PROFILE,
-  )
+  const [savedProfile, setSavedProfile] =
+    useState<StudentProfile>(loadStudentProfile)
+  const [draftProfile, setDraftProfile] =
+    useState<StudentProfile>(loadStudentProfile)
   const [errors, setErrors] = useState<StudentProfileErrors>({})
   const [errorAlertVisible, setErrorAlertVisible] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
@@ -244,6 +245,7 @@ export default function StudentProfilePage() {
 
     const normalized = normalizeStudentProfile(draftProfile)
     setSavedProfile(normalized)
+    saveStudentProfile(normalized)
     setDraftProfile(normalized)
     setErrors({})
     setErrorAlertVisible(false)

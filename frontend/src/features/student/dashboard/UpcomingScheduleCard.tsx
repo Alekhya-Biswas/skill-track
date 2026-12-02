@@ -92,6 +92,8 @@ export function UpcomingScheduleCard({
   const [kind, setKind] = useState<UpcomingEventKind>('Exam')
   const [dateKey, setDateKey] = useState(() => addDaysToDateKey(today, 3))
   const [timeLabel, setTimeLabel] = useState('07:00 PM')
+  const [pendingRemoveItem, setPendingRemoveItem] =
+    useState<StudentUpcomingItem | null>(null)
 
   const sortedItems = useMemo(
     () =>
@@ -250,7 +252,7 @@ export function UpcomingScheduleCard({
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          onClick={() => onRemoveItem(item.id)}
+                          onClick={() => setPendingRemoveItem(item)}
                           aria-label={`Remove ${item.title}`}
                           className="text-muted-foreground hover:text-destructive"
                         >
@@ -265,6 +267,44 @@ export function UpcomingScheduleCard({
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={Boolean(pendingRemoveItem)}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoveItem(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remove scheduled item?</DialogTitle>
+            <DialogDescription>
+              {pendingRemoveItem
+                ? `"${pendingRemoveItem.title}" will be removed from your upcoming schedule.`
+                : 'This scheduled item will be removed.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingRemoveItem(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (!pendingRemoveItem) return
+                onRemoveItem(pendingRemoveItem.id)
+                setPendingRemoveItem(null)
+              }}
+            >
+              Remove Item
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="sm:max-w-md">

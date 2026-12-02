@@ -4,12 +4,14 @@ import {
   AVAILABLE_CAREER_ROLES,
   INITIAL_CERTIFICATES,
   INITIAL_COVERED_SKILLS,
-  INITIAL_ENROLLMENTS,
-  INITIAL_PROJECTS,
-  INITIAL_RESUMES,
   INITIAL_SELECTED_ROLE_IDS,
 } from '@/features/student/dashboard/student-dashboard-data'
 import { computeSkillStats } from '@/features/student/dashboard/student-skill-utils'
+import {
+  loadStudentEnrollments,
+  loadStudentProjects,
+  loadStudentResumes,
+} from '@/features/student/student-store'
 import type { DashboardRoleKey } from '@/routes/navigation'
 import { ROUTES } from '@/routes/paths'
 
@@ -103,8 +105,9 @@ function getStudentSkillContext() {
   }
   const uncoveredSkills = [...uncoveredSet]
 
+  const liveEnrollments = loadStudentEnrollments()
   const enrolledCourseNames = new Set(
-    INITIAL_ENROLLMENTS.map((e) => e.courseName.trim().toLowerCase()),
+    liveEnrollments.map((e) => e.courseName.trim().toLowerCase()),
   )
   const missingKeys = new Set(uncoveredSkills.map((s) => s.toLowerCase()))
 
@@ -211,11 +214,13 @@ export function generateAssistantReply(
     query.includes('project') ||
     query.includes('certificate')
   ) {
+    const resumesCount = loadStudentResumes().length
+    const projectsCount = loadStudentProjects().length
     return {
-      content: `Your workspace currently lists ${INITIAL_RESUMES.length} resumes, ${INITIAL_PROJECTS.length} GitHub projects, and ${INITIAL_CERTIFICATES.length} certificates.\n\nYou can also run an ATS Score check or scan skill gaps in Helper AI using any uploaded resume or pasted text.`,
+      content: `Your workspace currently lists ${resumesCount} resumes, ${projectsCount} GitHub projects, and ${INITIAL_CERTIFICATES.length} certificates.\n\nYou can also run an ATS Score check or scan skill gaps in Helper AI using any uploaded resume or pasted text.`,
       highlights: [
-        `${INITIAL_RESUMES.length} Resumes`,
-        `${INITIAL_PROJECTS.length} Projects`,
+        `${resumesCount} Resumes`,
+        `${projectsCount} Projects`,
         `${INITIAL_CERTIFICATES.length} Certificates`,
       ],
       actions: [

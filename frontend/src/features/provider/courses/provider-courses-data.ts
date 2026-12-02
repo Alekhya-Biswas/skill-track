@@ -580,7 +580,7 @@ export const INITIAL_PROVIDER_COURSES: ProviderCourse[] = [
     students: [
       {
         id: 'enr-leg-1',
-        profile: INITIAL_STUDENT_PROFILE,
+        profile: SAMPLE_STUDENT_MEERA,
         enrolledAt: '2026-07-08',
         progressPercent: 100,
         rating: 4.1,

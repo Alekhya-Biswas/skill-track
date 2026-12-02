@@ -36,6 +36,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
   COURSE_LEVEL_OPTIONS,
   COURSE_STATUS_LABELS,
 } from '@/features/provider/courses/provider-courses-data'
@@ -194,14 +202,16 @@ export function ProviderCourseListSection({
             />
             {search ? (
               <ActionTooltip label="Clear course search">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <RiCloseLine className="size-3.5" />
-                </button>
+                </Button>
               </ActionTooltip>
             ) : null}
           </div>
@@ -298,14 +308,95 @@ export function ProviderCourseListSection({
               </Button>
             )}
           </div>
+        ) : viewMode === 'list' ? (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Course &amp; Skills</TableHead>
+                  <TableHead>Level &amp; Status</TableHead>
+                  <TableHead>Rating</TableHead>
+                  <TableHead>Content &amp; Enlisted</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCourses.map((course) => {
+                  const activeStudentsCount = course.students.filter(
+                    (student) => student.status === 'ENLISTED',
+                  ).length
+                  const isDiscontinued = course.status === 'DISCONTINUED'
+
+                  return (
+                    <TableRow key={course.id}>
+                      <TableCell className="max-w-sm whitespace-normal">
+                        <Button
+                          type="button"
+                          variant="link"
+                          onClick={() => onSelectCourse(course.id)}
+                          className="h-auto p-0 text-left text-sm font-semibold whitespace-normal text-foreground hover:text-primary"
+                        >
+                          {course.name}
+                        </Button>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {course.skills.join(', ')}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant="outline">{course.level}</Badge>
+                          <Badge
+                            variant={
+                              isDiscontinued ? 'destructive' : 'secondary'
+                            }
+                          >
+                            {COURSE_STATUS_LABELS[course.status]}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        <div className="inline-flex items-center gap-1 text-xs font-semibold">
+                          <RiStarFill className="size-3.5 text-amber-500" />
+                          <span>
+                            {course.avgRating > 0
+                              ? course.avgRating.toFixed(1)
+                              : 'New'}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="whitespace-normal text-xs text-muted-foreground tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span>{course.durationDays}d</span>
+                          <span>{activeStudentsCount} enlisted</span>
+                          <span>{course.videos.length} videos</span>
+                          <span>{course.materials.length} PDF</span>
+                          {course.certificateFileName ? (
+                            <span className="inline-flex items-center gap-1 text-foreground">
+                              <RiAwardLine className="size-3 text-primary" />
+                              Cert
+                            </span>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          onClick={() => onSelectCourse(course.id)}
+                        >
+                          Inspect Course
+                          <RiArrowRightLine />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
         ) : (
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 gap-3.5 md:grid-cols-2'
-                : 'flex flex-col gap-3'
-            }
-          >
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <AnimatePresence mode="popLayout">
               {filteredCourses.map((course) => {
                 const activeStudentsCount = course.students.filter(
@@ -330,11 +421,7 @@ export function ProviderCourseListSection({
                 return (
                   <InteractiveCardFrame
                     key={course.id}
-                    className={
-                      viewMode === 'grid'
-                        ? 'flex flex-col justify-between gap-3 rounded-lg border bg-card p-4'
-                        : 'flex flex-col gap-3 rounded-lg border bg-card p-4 md:flex-row md:items-center md:justify-between'
-                    }
+                    className="flex flex-col justify-between gap-3 rounded-lg border bg-card p-4"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -350,16 +437,17 @@ export function ProviderCourseListSection({
                             </Badge>
                           </div>
 
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
                             onClick={() => onSelectCourse(course.id)}
-                            className="mt-2 block text-left text-sm leading-snug font-semibold text-foreground transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
+                            className="mt-2 block h-auto p-0 text-left text-sm leading-snug font-semibold whitespace-normal text-foreground hover:text-primary"
                           >
                             {course.name}
-                          </button>
+                          </Button>
                         </div>
 
-                        {viewMode === 'grid' ? ratingBadge : null}
+                        {ratingBadge}
                       </div>
 
                       <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -379,14 +467,7 @@ export function ProviderCourseListSection({
                       </div>
                     </div>
 
-                    <div
-                      className={
-                        viewMode === 'grid'
-                          ? 'flex flex-wrap items-center justify-between gap-2 border-t pt-3'
-                          : 'flex shrink-0 flex-col gap-2 border-t pt-3 md:items-end md:border-t-0 md:pt-0'
-                      }
-                    >
-                      {viewMode === 'list' ? ratingBadge : null}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
                           <RiTimeLine className="size-3.5" />

@@ -301,14 +301,16 @@ export function AllCoursesSection({
               />
               {courseSearch ? (
                 <ActionTooltip label="Clear course filter">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => onCourseSearchChange('')}
                     aria-label="Clear course search"
-                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                    className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     <RiCloseLine className="size-3.5" />
-                  </button>
+                  </Button>
                 </ActionTooltip>
               ) : null}
             </div>
@@ -403,24 +405,26 @@ export function AllCoursesSection({
                   skill.trim().toLowerCase(),
                 )
                 return (
-                  <button
+                  <Button
                     key={skill}
                     type="button"
+                    size="xs"
+                    variant={isSelected ? 'default' : 'outline'}
                     onClick={() => {
                       onToggleSkill(skill)
                       setEmptyFilterAlertDismissed(false)
                     }}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
-                      isSelected
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : isUncoveredGap
-                          ? 'border-primary/40 bg-primary/5 text-foreground hover:bg-primary/15'
-                          : 'bg-background text-muted-foreground hover:text-foreground'
-                    }`}
+                    className={
+                      !isSelected && isUncoveredGap
+                        ? 'border-primary/40 bg-primary/5 text-foreground hover:bg-primary/15'
+                        : !isSelected
+                          ? 'text-muted-foreground hover:text-foreground'
+                          : undefined
+                    }
                   >
                     {isSelected ? <RiCheckLine className="size-3" /> : null}
                     {skill}
-                  </button>
+                  </Button>
                 )
               })}
             </div>

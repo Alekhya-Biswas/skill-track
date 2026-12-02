@@ -24,6 +24,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -32,7 +40,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import {
   FEEDBACK_CATEGORIES,
@@ -48,6 +55,22 @@ import { getInitials } from '@/lib/utils'
 import type { DashboardRoleKey } from '@/routes/navigation'
 
 type SortOption = 'recent' | 'helpful' | 'rating'
+
+const SORT_LABELS: Record<SortOption, string> = {
+  recent: 'Most Recent',
+  helpful: 'Most Helpful',
+  rating: 'Highest Rated',
+}
+
+const CATEGORY_FILTER_LABELS: Record<string, string> = {
+  all: 'All Categories',
+  ...Object.fromEntries(FEEDBACK_CATEGORIES.map((category) => [category, category])),
+}
+
+const STATUS_FILTER_LABELS: Record<string, string> = {
+  all: 'All Statuses',
+  ...Object.fromEntries(FEEDBACK_STATUS_OPTIONS.map((status) => [status, status])),
+}
 
 const STATUS_BADGE_VARIANTS: Record<
   FeedbackStatus,
@@ -91,6 +114,8 @@ export function FeedbackFeedSection({
   const [sortBy, setSortBy] = useState<SortOption>('recent')
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [noteDraft, setNoteDraft] = useState('')
+  const [pendingDeleteItem, setPendingDeleteItem] =
+    useState<FeedbackEntry | null>(null)
 
   const visibleItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -195,27 +220,6 @@ export function FeedbackFeedSection({
           </div>
         </div>
 
-        {roleKey === 'student' ? (
-          <TabsList className="w-full overflow-x-auto lg:hidden">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="students">Students</TabsTrigger>
-            <TabsTrigger value="providers">Providers</TabsTrigger>
-            <TabsTrigger value="mine">Mine</TabsTrigger>
-          </TabsList>
-        ) : roleKey === 'provider' ? (
-          <TabsList className="w-full overflow-x-auto lg:hidden">
-            <TabsTrigger value="reviews">Course Reviews</TabsTrigger>
-            <TabsTrigger value="sent">Feedback to Admin</TabsTrigger>
-          </TabsList>
-        ) : (
-          <TabsList className="w-full overflow-x-auto lg:hidden">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="students">Students</TabsTrigger>
-            <TabsTrigger value="providers">Providers</TabsTrigger>
-            <TabsTrigger value="pending">Needs Review</TabsTrigger>
-          </TabsList>
-        )}
-
         <div
           className={cn(
             'grid grid-cols-1 gap-2',
@@ -243,7 +247,11 @@ export function FeedbackFeedSection({
             }}
           >
             <SelectTrigger aria-label="Filter by category" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: string | null) =>
+                  CATEGORY_FILTER_LABELS[value ?? 'all'] ?? 'All Categories'
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
@@ -263,7 +271,11 @@ export function FeedbackFeedSection({
               }}
             >
               <SelectTrigger aria-label="Filter by status" className="w-full">
-                <SelectValue />
+                <SelectValue>
+                  {(value: string | null) =>
+                    STATUS_FILTER_LABELS[value ?? 'all'] ?? 'All Statuses'
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
@@ -283,7 +295,12 @@ export function FeedbackFeedSection({
             }}
           >
             <SelectTrigger aria-label="Sort feedback" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: string | null) =>
+                  SORT_LABELS[(value as SortOption) ?? 'recent'] ??
+                  SORT_LABELS.recent
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">Most Recent</SelectItem>
@@ -511,7 +528,7 @@ export function FeedbackFeedSection({
                             type="button"
                             variant="ghost"
                             size="xs"
-                            onClick={() => onDeleteItem(item.id)}
+                            onClick={() => setPendingDeleteItem(item)}
                             className="text-muted-foreground hover:text-destructive"
                           >
                             <RiDeleteBinLine className="size-3.5" />
@@ -527,6 +544,44 @@ export function FeedbackFeedSection({
           </AnimatePresence>
         )}
       </CardContent>
+
+      <Dialog
+        open={Boolean(pendingDeleteItem)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteItem(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remove feedback entry?</DialogTitle>
+            <DialogDescription>
+              {pendingDeleteItem
+                ? `"${pendingDeleteItem.subject}" will be permanently removed from the feedback feed.`
+                : 'This feedback entry will be removed from the feed.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingDeleteItem(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (!pendingDeleteItem) return
+                onDeleteItem(pendingDeleteItem.id)
+                setPendingDeleteItem(null)
+              }}
+            >
+              Remove Feedback
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

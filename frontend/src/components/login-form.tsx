@@ -15,8 +15,31 @@ import {
   FieldSeparator,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/paths'
+
+type LoginRole = 'student' | 'provider' | 'admin'
+
+const LOGIN_ROLE_LABELS: Record<LoginRole, string> = {
+  student: 'Student Portal',
+  provider: 'Course Provider Portal',
+  admin: 'Admin Portal',
+}
+
+const LOGIN_ROLE_ROUTES: Record<LoginRole, string> = {
+  student: ROUTES.student.dashboard,
+  provider: ROUTES.provider.dashboard,
+  admin: ROUTES.admin.dashboard,
+}
 
 export function LoginForm({
   className,
@@ -24,6 +47,7 @@ export function LoginForm({
 }: React.ComponentProps<'form'>) {
   const navigate = useNavigate()
   const [step, setStep] = useState<'credentials' | 'otp'>('credentials')
+  const [role, setRole] = useState<LoginRole>('student')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -57,8 +81,8 @@ export function LoginForm({
           email={email.trim() || 'm@example.com'}
           onBack={() => setStep('credentials')}
           onVerified={() => {
-            toast.success('Login verified.')
-            navigate(ROUTES.student.dashboard)
+            toast.success(`Signed in to ${LOGIN_ROLE_LABELS[role]}.`)
+            navigate(LOGIN_ROLE_ROUTES[role])
           }}
         />
       </motion.div>
@@ -80,6 +104,32 @@ export function LoginForm({
           </p>
         </div>
         <Field>
+          <FieldLabel htmlFor="login-role">Portal Role</FieldLabel>
+          <Select
+            value={role}
+            onValueChange={(value) => {
+              if (value) setRole(value as LoginRole)
+            }}
+          >
+            <SelectTrigger id="login-role" className="w-full" aria-label="Portal Role">
+              <SelectValue>
+                {(value: string | null) =>
+                  LOGIN_ROLE_LABELS[(value as LoginRole) ?? 'student'] ??
+                  LOGIN_ROLE_LABELS.student
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Account Role</SelectLabel>
+                <SelectItem value="student">Student Portal</SelectItem>
+                <SelectItem value="provider">Course Provider Portal</SelectItem>
+                <SelectItem value="admin">Admin Portal</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
             id="email"
@@ -94,12 +144,12 @@ export function LoginForm({
           />
         </Field>
         <Field>
-          <div className="flex items-center">
+          <div className="flex items-center justify-between gap-2">
             <FieldLabel htmlFor="password">Password</FieldLabel>
-            <a
-              href="#forgot-password"
-              onClick={(event) => {
-                event.preventDefault()
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => {
                 const trimmedEmail = email.trim()
                 if (trimmedEmail && trimmedEmail.includes('@')) {
                   setError(null)
@@ -111,10 +161,10 @@ export function LoginForm({
                   'Enter your email address above, then select Forgot your password to receive a login code.',
                 )
               }}
-              className="ml-auto text-sm underline-offset-4 hover:underline"
+              className="ml-auto h-auto p-0 text-sm font-normal text-muted-foreground hover:text-foreground"
             >
               Forgot your password?
-            </a>
+            </Button>
           </div>
           <Input
             id="password"
@@ -137,8 +187,10 @@ export function LoginForm({
             variant="outline"
             type="button"
             onClick={() => {
-              toast.success('Signed in with GitHub.')
-              navigate(ROUTES.student.dashboard)
+              toast.success(
+                `Signed in with GitHub to ${LOGIN_ROLE_LABELS[role]}.`,
+              )
+              navigate(LOGIN_ROLE_ROUTES[role])
             }}
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -153,7 +205,7 @@ export function LoginForm({
             Don&apos;t have an account?{' '}
             <Link
               to={ROUTES.public.register}
-              className="underline underline-offset-4"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
             >
               Sign up
             </Link>
