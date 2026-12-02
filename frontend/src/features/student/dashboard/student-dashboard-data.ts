@@ -1,4 +1,6 @@
+import { addDaysToDateKey } from '@/lib/calendar'
 import { CATALOG_CAREER_ROLES } from '@/features/student/roles/student-roles-data'
+import { ROUTES } from '@/routes/paths'
 import type { CareerRole } from '@/types/common'
 import type {
   AlternativeCourseOffer,
@@ -8,6 +10,19 @@ import type {
   StudentProject,
   StudentResume,
 } from '@/types/student'
+
+export type UpcomingEventKind = 'Exam' | 'Quiz' | 'Assessment' | 'Deadline'
+
+export interface StudentUpcomingItem {
+  id: string
+  title: string
+  courseOrContext: string
+  dateKey: string // YYYY-MM-DD
+  timeLabel: string
+  kind: UpcomingEventKind
+  route?: string
+  completed?: boolean
+}
 
 export interface StudyConsistencyPoint {
   date: string
@@ -205,3 +220,54 @@ export const INITIAL_RESUMES: StudentResume[] = [
     isPrimary: false,
   },
 ]
+
+export function buildInitialUpcomingItems(
+  referenceDate: Date = new Date(),
+): StudentUpcomingItem[] {
+  return [
+    {
+      id: 'up-exam-react-mod9',
+      title: 'React 19 & TypeScript Module 9 Exam',
+      courseOrContext: 'React 19, TypeScript & shadcn/ui Systems',
+      dateKey: addDaysToDateKey(referenceDate, 2),
+      timeLabel: '07:00 PM',
+      kind: 'Exam',
+      route: `${ROUTES.student.dashboard}?tab=enrolled`,
+    },
+    {
+      id: 'up-quiz-spring-rev',
+      title: 'Spring Boot 4 Capstone Quiz',
+      courseOrContext: 'Spring Boot 4 & Neon PostgreSQL',
+      dateKey: addDaysToDateKey(referenceDate, 4),
+      timeLabel: '06:30 PM',
+      kind: 'Quiz',
+      route: `${ROUTES.student.dashboard}?tab=enrolled`,
+    },
+    {
+      id: 'up-assess-k8s-mock',
+      title: 'Cloud-Native Microservices Mock Assessment',
+      courseOrContext: 'Recommended Track Exam Prep',
+      dateKey: addDaysToDateKey(referenceDate, 6),
+      timeLabel: '11:00 AM',
+      kind: 'Assessment',
+      route: `${ROUTES.student.courses}?tab=recommended`,
+    },
+    {
+      id: 'up-deadline-ats',
+      title: 'Backend & Fullstack ATS Readiness Review',
+      courseOrContext: 'Helper AI Resume Target Check',
+      dateKey: addDaysToDateKey(referenceDate, 9),
+      timeLabel: '08:00 PM',
+      kind: 'Deadline',
+      route: `${ROUTES.student.helperAi}?tab=ats-score`,
+    },
+  ]
+}
+
+export function formatStudyDuration(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60)
+  const mins = totalMinutes % 60
+  if (hours === 0) return `${mins}m`
+  if (mins === 0) return `${hours}h`
+  return `${hours}h ${mins}m`
+}

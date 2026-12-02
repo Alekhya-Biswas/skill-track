@@ -19,7 +19,10 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
-import type { StudyConsistencyPoint } from '@/features/student/dashboard/student-dashboard-data'
+import {
+  formatStudyDuration,
+  type StudyConsistencyPoint,
+} from '@/features/student/dashboard/student-dashboard-data'
 
 type ConsistencyRange = '7d' | '14d'
 
@@ -52,19 +55,15 @@ function writeStoredRange(range: ConsistencyRange) {
   }
 }
 
-function formatTotalDuration(totalMinutes: number): string {
-  const hours = Math.floor(totalMinutes / 60)
-  const mins = totalMinutes % 60
-  if (hours === 0) return `${mins}m`
-  if (mins === 0) return `${hours}h`
-  return `${hours}h ${mins}m`
-}
-
 interface ConsistencyChartCardProps {
   data: ReadonlyArray<StudyConsistencyPoint>
+  embedded?: boolean
 }
 
-export function ConsistencyChartCard({ data }: ConsistencyChartCardProps) {
+export function ConsistencyChartCard({
+  data,
+  embedded = false,
+}: ConsistencyChartCardProps) {
   const [range, setRangeState] = useState<ConsistencyRange>(readStoredRange)
 
   const setRange = (next: ConsistencyRange) => {
@@ -85,130 +84,134 @@ export function ConsistencyChartCard({ data }: ConsistencyChartCardProps) {
     return { totalMinutes, activeDays, avgMinutes }
   }, [visibleData])
 
-  return (
-    <AnimatedSection className="px-4 lg:px-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <RiLineChartLine className="size-4 text-primary" />
-            Study Consistency
-          </CardTitle>
-          <CardDescription>
-            {stats.activeDays}/{visibleData.length} active days ·{' '}
-            {formatTotalDuration(stats.totalMinutes)} total · {stats.avgMinutes}m
-            daily average
-          </CardDescription>
-          <CardAction>
-            <div
-              role="group"
-              aria-label="Select consistency time range"
-              className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-muted p-[3px]"
-            >
-              <ActionTooltip label="Show last 7 days">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant={range === '7d' ? 'outline' : 'ghost'}
-                  className={
-                    range === '7d'
-                      ? 'h-6.5 border-transparent bg-background shadow-xs dark:border-input dark:bg-input/40'
-                      : 'h-6.5 text-muted-foreground hover:text-foreground'
-                  }
-                  aria-pressed={range === '7d'}
-                  onClick={() => setRange('7d')}
-                >
-                  7D
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label="Show last 14 days">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant={range === '14d' ? 'outline' : 'ghost'}
-                  className={
-                    range === '14d'
-                      ? 'h-6.5 border-transparent bg-background shadow-xs dark:border-input dark:bg-input/40'
-                      : 'h-6.5 text-muted-foreground hover:text-foreground'
-                  }
-                  aria-pressed={range === '14d'}
-                  onClick={() => setRange('14d')}
-                >
-                  14D
-                </Button>
-              </ActionTooltip>
-            </div>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="px-2 pt-1 sm:px-6">
-          <ChartContainer
-            config={chartConfig}
-            className="aspect-auto h-44 w-full"
+  const cardNode = (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <RiLineChartLine className="size-4 text-primary" />
+          Study Consistency
+        </CardTitle>
+        <CardDescription>
+          {stats.activeDays}/{visibleData.length} active days ·{' '}
+          {formatStudyDuration(stats.totalMinutes)} total · {stats.avgMinutes}m
+          daily average
+        </CardDescription>
+        <CardAction>
+          <div
+            role="group"
+            aria-label="Select consistency time range"
+            className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-muted p-[3px]"
           >
-            <LineChart
-              data={visibleData}
-              margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid vertical={false} strokeDasharray="3 3" />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                minTickGap={16}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                width={38}
-                tickFormatter={(value) => `${value}m`}
-              />
-              <ChartTooltip
-                cursor={{ stroke: 'var(--border)', strokeDasharray: '3 3' }}
-                content={
-                  <ChartTooltipContent
-                    indicator="line"
-                    formatter={(value, _name, item) => {
-                      const point = item?.payload as
-                        | StudyConsistencyPoint
-                        | undefined
-                      const lessons = point?.lessonsCompleted ?? 0
-                      return (
-                        <div className="flex w-full items-center justify-between gap-4">
-                          <span className="text-muted-foreground">Study time</span>
-                          <span className="font-mono font-medium tabular-nums">
-                            {value}m · {lessons}{' '}
-                            {lessons === 1 ? 'lesson' : 'lessons'}
-                          </span>
-                        </div>
-                      )
-                    }}
-                  />
+            <ActionTooltip label="Show last 7 days">
+              <Button
+                type="button"
+                size="xs"
+                variant={range === '7d' ? 'outline' : 'ghost'}
+                className={
+                  range === '7d'
+                    ? 'h-6.5 border-transparent bg-background shadow-xs dark:border-input dark:bg-input/40'
+                    : 'h-6.5 text-muted-foreground hover:text-foreground'
                 }
-              />
-              <Line
-                type="monotone"
-                dataKey="minutes"
-                stroke="var(--color-minutes)"
-                strokeWidth={2}
-                dot={{
-                  r: 3,
-                  fill: 'var(--background)',
-                  stroke: 'var(--color-minutes)',
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 5,
-                  fill: 'var(--color-minutes)',
-                  stroke: 'var(--background)',
-                  strokeWidth: 2,
-                }}
-                animationDuration={420}
-                animationEasing="ease-out"
-              />
-            </LineChart>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-    </AnimatedSection>
+                aria-pressed={range === '7d'}
+                onClick={() => setRange('7d')}
+              >
+                7D
+              </Button>
+            </ActionTooltip>
+            <ActionTooltip label="Show last 14 days">
+              <Button
+                type="button"
+                size="xs"
+                variant={range === '14d' ? 'outline' : 'ghost'}
+                className={
+                  range === '14d'
+                    ? 'h-6.5 border-transparent bg-background shadow-xs dark:border-input dark:bg-input/40'
+                    : 'h-6.5 text-muted-foreground hover:text-foreground'
+                }
+                aria-pressed={range === '14d'}
+                onClick={() => setRange('14d')}
+              >
+                14D
+              </Button>
+            </ActionTooltip>
+          </div>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-center px-2 pt-1 sm:px-6">
+        <ChartContainer
+          config={chartConfig}
+          className="aspect-auto h-48 w-full"
+        >
+          <LineChart
+            data={visibleData}
+            margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              minTickGap={16}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={38}
+              tickFormatter={(value) => `${value}m`}
+            />
+            <ChartTooltip
+              cursor={{ stroke: 'var(--border)', strokeDasharray: '3 3' }}
+              content={
+                <ChartTooltipContent
+                  indicator="line"
+                  formatter={(value, _name, item) => {
+                    const point = item?.payload as
+                      | StudyConsistencyPoint
+                      | undefined
+                    const lessons = point?.lessonsCompleted ?? 0
+                    return (
+                      <div className="flex w-full items-center justify-between gap-4">
+                        <span className="text-muted-foreground">Study time</span>
+                        <span className="font-mono font-medium tabular-nums">
+                          {value}m · {lessons}{' '}
+                          {lessons === 1 ? 'lesson' : 'lessons'}
+                        </span>
+                      </div>
+                    )
+                  }}
+                />
+              }
+            />
+            <Line
+              type="monotone"
+              dataKey="minutes"
+              stroke="var(--color-minutes)"
+              strokeWidth={2}
+              dot={{
+                r: 3,
+                fill: 'var(--background)',
+                stroke: 'var(--color-minutes)',
+                strokeWidth: 2,
+              }}
+              activeDot={{
+                r: 5,
+                fill: 'var(--color-minutes)',
+                stroke: 'var(--background)',
+                strokeWidth: 2,
+              }}
+              animationDuration={420}
+              animationEasing="ease-out"
+            />
+          </LineChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
   )
+
+  if (embedded) {
+    return cardNode
+  }
+
+  return <AnimatedSection className="px-4 lg:px-6">{cardNode}</AnimatedSection>
 }

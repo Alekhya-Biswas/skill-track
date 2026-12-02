@@ -15,6 +15,7 @@ const StudentHelperAiPage = lazy(() => import('@/pages/student/HelperAiPage'))
 const StudentDashboardPage = lazy(() => import('@/pages/student/DashboardPage'))
 const StudentProfilePage = lazy(() => import('@/pages/student/ProfilePage'))
 const StudentAllRolesPage = lazy(() => import('@/pages/student/AllRolesPage'))
+const CommonFeedbackPage = lazy(() => import('@/pages/common/FeedbackPage'))
 
 const ProviderDashboardPage = lazy(
   () => import('@/pages/provider/DashboardPage'),
@@ -66,6 +67,10 @@ export function App() {
               path={ROUTES.student.allRoles}
               element={<StudentAllRolesPage />}
             />
+            <Route
+              path={ROUTES.student.feedback}
+              element={<CommonFeedbackPage />}
+            />
 
             <Route
               path={ROUTES.provider.dashboard}
@@ -86,6 +91,10 @@ export function App() {
             <Route
               path={ROUTES.provider.profile}
               element={<ProviderProfilePage />}
+            />
+            <Route
+              path={ROUTES.provider.feedback}
+              element={<CommonFeedbackPage />}
             />
 
             <Route

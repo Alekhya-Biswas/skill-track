@@ -1,12 +1,8 @@
+import { addDaysToDateKey, type CalendarEvent } from '@/lib/calendar'
 import { ROUTES } from '@/routes/paths'
 
-export interface ProviderCalendarEvent {
-  id: string
-  dateKey: string // YYYY-MM-DD
-  title: string
-  timeLabel: string
+export interface ProviderCalendarEvent extends CalendarEvent {
   category: 'Cohort' | 'Review' | 'Deadline'
-  route?: string
 }
 
 export interface ProviderNotificationItem {
@@ -18,60 +14,6 @@ export interface ProviderNotificationItem {
   unread: boolean
   actionLabel?: string
   route?: string
-}
-
-export const WEEKDAY_SHORT_LABELS = [
-  'Su',
-  'Mo',
-  'Tu',
-  'We',
-  'Th',
-  'Fr',
-  'Sa',
-] as const
-
-export function toDateKey(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function addDaysToDateKey(base: Date, offsetDays: number): string {
-  const copy = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offsetDays)
-  return toDateKey(copy)
-}
-
-export interface CalendarGridCell {
-  date: Date
-  dateKey: string
-  inCurrentMonth: boolean
-}
-
-/**
- * Generates a 6-row (42-cell) calendar grid starting Sunday for a given month.
- */
-export function buildMonthGrid(monthCursor: Date): CalendarGridCell[] {
-  const year = monthCursor.getFullYear()
-  const month = monthCursor.getMonth()
-  const firstOfMonth = new Date(year, month, 1)
-  const startDayOfWeek = firstOfMonth.getDay()
-  const gridStart = new Date(year, month, 1 - startDayOfWeek)
-
-  const cells: CalendarGridCell[] = []
-  for (let i = 0; i < 42; i += 1) {
-    const cellDate = new Date(
-      gridStart.getFullYear(),
-      gridStart.getMonth(),
-      gridStart.getDate() + i,
-    )
-    cells.push({
-      date: cellDate,
-      dateKey: toDateKey(cellDate),
-      inCurrentMonth: cellDate.getMonth() === month,
-    })
-  }
-  return cells
 }
 
 export function buildProviderScheduleEvents(

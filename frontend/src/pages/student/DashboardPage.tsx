@@ -6,10 +6,10 @@ import { toast } from 'sonner'
 import { DashboardSkeleton } from '@/components/shared/DashboardSkeleton'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { CertificatesSection } from '@/features/student/dashboard/CertificatesSection'
-import { ConsistencyChartCard } from '@/features/student/dashboard/ConsistencyChartCard'
 import { EnrolledCoursesSection } from '@/features/student/dashboard/EnrolledCoursesSection'
 import { PortfolioSection } from '@/features/student/dashboard/PortfolioSection'
 import { RolesAndSkillsSection } from '@/features/student/dashboard/RolesAndSkillsSection'
+import { StudyOverviewSection } from '@/features/student/dashboard/StudyOverviewSection'
 import {
   ALTERNATIVE_COURSE_OFFERS,
   AVAILABLE_CAREER_ROLES,
@@ -261,7 +261,7 @@ export default function StudentDashboardPage() {
         }
       />
 
-      <ConsistencyChartCard data={INITIAL_STUDY_CONSISTENCY} />
+      <StudyOverviewSection data={INITIAL_STUDY_CONSISTENCY} />
 
       <div className="px-4 lg:px-6">
         <Tabs value={activeTab} className="flex flex-col gap-4">

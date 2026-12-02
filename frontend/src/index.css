@@ -178,3 +178,51 @@ html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
 }
+
+@keyframes gemini-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.gemini-gradient-border {
+  padding: 2px;
+  background-image: linear-gradient(
+    125deg,
+    #4285f4,
+    #8b5cf6,
+    #d96570,
+    #38bdf8,
+    #4285f4
+  );
+  background-size: 280% 280%;
+  animation: gemini-gradient-shift 6s ease-in-out infinite;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.gemini-gradient-border[data-blurred='true'] {
+  padding: 4px;
+}
+
+.gemini-gradient-border[data-thinking='true'] {
+  animation-duration: 2.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gemini-gradient-border {
+    animation: none;
+  }
+}

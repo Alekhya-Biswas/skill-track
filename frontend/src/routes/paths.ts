@@ -10,6 +10,7 @@ export const ROUTES = {
 		dashboard: "/student/dashboard",
 		profile: "/student/profile",
 		allRoles: "/student/roles",
+		feedback: "/student/feedback",
 	},
 	provider: {
 		dashboard: "/provider/dashboard",
@@ -17,6 +18,7 @@ export const ROUTES = {
 		trainers: "/provider/trainers",
 		allRoles: "/provider/roles",
 		profile: "/provider/profile",
+		feedback: "/provider/feedback",
 	},
 	admin: {
 		pendingReview: "/admin/pending-review",

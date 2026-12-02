@@ -22,6 +22,7 @@ import {
 import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
+import { DatePicker } from '@/components/shared/DatePicker'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -468,19 +469,15 @@ export function ProfileFormSections({
                         </span>
                       ) : null}
                     </div>
-                    <Input
+                    <DatePicker
                       id="student-dob"
-                      type="date"
                       value={profile.dateOfBirth}
-                      onChange={(event) =>
-                        onUpdateField(
-                          'dateOfBirth',
-                          event.target.value,
-                          'dateOfBirth',
-                        )
+                      onChange={(nextDate) =>
+                        onUpdateField('dateOfBirth', nextDate, 'dateOfBirth')
                       }
-                      aria-invalid={Boolean(errors.dateOfBirth)}
-                      required
+                      placeholder="Select date of birth"
+                      disableFuture
+                      ariaInvalid={Boolean(errors.dateOfBirth)}
                     />
                     <FieldError>{errors.dateOfBirth}</FieldError>
                   </Field>

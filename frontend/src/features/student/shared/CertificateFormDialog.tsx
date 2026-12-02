@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { DatePicker } from '@/components/shared/DatePicker'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -45,7 +46,14 @@ function CertificateDialogForm({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
-    if (!title.trim() || !issuer.trim() || !issuedAt) return
+    if (!title.trim() || !issuer.trim()) {
+      toast.error('Please fill in the certificate title and issuing organization.')
+      return
+    }
+    if (!issuedAt) {
+      toast.error('Please select the certificate issue date.')
+      return
+    }
     if (credentialUrl.trim() && !isSafeHttpUrl(credentialUrl.trim())) {
       toast.error('Credential URL must start with http:// or https://')
       return
@@ -95,12 +103,12 @@ function CertificateDialogForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="shared-cert-date">Issue Date</Label>
-          <Input
+          <DatePicker
             id="shared-cert-date"
-            type="date"
             value={issuedAt}
-            onChange={(e) => setIssuedAt(e.target.value)}
-            required
+            onChange={setIssuedAt}
+            placeholder="Select issue date"
+            disableFuture
           />
         </div>
         <div className="flex flex-col gap-1.5">

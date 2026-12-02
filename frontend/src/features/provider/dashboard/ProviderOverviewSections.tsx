@@ -1,5 +1,4 @@
 import {
-  RiAddLine,
   RiArrowRightLine,
   RiBookOpenLine,
   RiBriefcaseLine,
@@ -10,7 +9,6 @@ import {
   RiPencilLine,
   RiStarFill,
   RiTimeLine,
-  RiUserAddLine,
   RiUserFollowLine,
 } from '@remixicon/react'
 import { Link } from 'react-router-dom'
@@ -84,22 +82,13 @@ export function ProviderOverviewSections({
                 </CardDescription>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={`${ROUTES.provider.courses}?create=1`}
-                  className={buttonVariants({ size: 'sm' })}
-                >
-                  <RiAddLine />
-                  Add Course
-                </Link>
-                <Link
-                  to={ROUTES.provider.courses}
-                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                >
-                  Open Courses
-                  <RiArrowRightLine />
-                </Link>
-              </div>
+              <Link
+                to={ROUTES.provider.courses}
+                className={buttonVariants({ variant: 'outline', size: 'xs' })}
+              >
+                Open Courses
+                <RiArrowRightLine />
+              </Link>
             </div>
           </CardHeader>
 
@@ -190,28 +179,16 @@ export function ProviderOverviewSections({
                   </CardDescription>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    to={`${ROUTES.provider.trainers}?create=1`}
-                    className={buttonVariants({
-                      variant: 'outline',
-                      size: 'xs',
-                    })}
-                  >
-                    <RiUserAddLine />
-                    Add Trainer
-                  </Link>
-                  <Link
-                    to={ROUTES.provider.trainers}
-                    className={buttonVariants({
-                      variant: 'outline',
-                      size: 'xs',
-                    })}
-                  >
-                    Open Trainers
-                    <RiArrowRightLine />
-                  </Link>
-                </div>
+                <Link
+                  to={ROUTES.provider.trainers}
+                  className={buttonVariants({
+                    variant: 'outline',
+                    size: 'xs',
+                  })}
+                >
+                  Open Trainers
+                  <RiArrowRightLine />
+                </Link>
               </div>
             </CardHeader>
 

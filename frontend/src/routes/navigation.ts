@@ -9,6 +9,7 @@ export type NavIconName =
   | 'roles'
   | 'profile'
   | 'trainers'
+  | 'feedback'
   | 'pendingReview'
   | 'kicked'
   | 'students'
@@ -100,6 +101,10 @@ export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
       icon: 'helperAi',
       subItems: [
         {
+          title: 'AI Chat',
+          url: `${ROUTES.student.helperAi}?tab=chat`,
+        },
+        {
           title: 'Skill-Gap Check',
           url: `${ROUTES.student.helperAi}?tab=gap-check`,
         },
@@ -113,12 +118,18 @@ export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
         },
       ],
     },
+    {
+      title: 'Feedback',
+      url: ROUTES.student.feedback,
+      icon: 'feedback',
+    },
   ],
   provider: [
     { title: 'Dashboard', url: ROUTES.provider.dashboard, icon: 'dashboard' },
     { title: 'Courses', url: ROUTES.provider.courses, icon: 'courses' },
     { title: 'Trainers', url: ROUTES.provider.trainers, icon: 'trainers' },
     { title: 'All Roles', url: ROUTES.provider.allRoles, icon: 'roles' },
+    { title: 'Feedback', url: ROUTES.provider.feedback, icon: 'feedback' },
   ],
   admin: [
     {

@@ -1,3 +1,4 @@
+import { addDaysToDateKey, type CalendarEvent } from '@/lib/calendar'
 import { CATALOG_COURSES } from '@/features/student/courses/student-courses-data'
 import {
   AVAILABLE_CAREER_ROLES,
@@ -30,6 +31,19 @@ export interface AiSuggestedPrompt {
   id: string
   label: string
   prompt: string
+}
+
+export interface AiChatThread {
+  id: string
+  title: string
+  updatedAtLabel: string
+  messages: AiMessage[]
+}
+
+export function deriveThreadTitle(prompt: string): string {
+  const cleaned = prompt.trim().replace(/\s+/g, ' ')
+  if (!cleaned) return 'New Chat'
+  return cleaned.length > 36 ? `${cleaned.slice(0, 36).trim()}...` : cleaned
 }
 
 export function getSuggestedPromptsForContext(
@@ -383,4 +397,106 @@ export function generateAssistantReply(
       { label: 'Kicked Accounts', route: ROUTES.admin.kicked },
     ],
   }
+}
+
+export function buildStudentScheduleEvents(
+  referenceDate: Date = new Date(),
+): CalendarEvent[] {
+  return [
+    {
+      id: 'stu-evt-react-lesson',
+      dateKey: addDaysToDateKey(referenceDate, 0),
+      title: 'React 19 & shadcn/ui: Lesson 9',
+      timeLabel: '64% complete',
+      category: 'Course',
+      route: `${ROUTES.student.dashboard}?tab=enrolled`,
+    },
+    {
+      id: 'stu-evt-remedy-claim',
+      dateKey: addDaysToDateKey(referenceDate, 0),
+      title: 'Claim Free Replacement & 95% Coupon',
+      timeLabel: 'Action ready',
+      category: 'Remedy',
+      route: `${ROUTES.student.dashboard}?tab=enrolled`,
+    },
+    {
+      id: 'stu-evt-ats-check',
+      dateKey: addDaysToDateKey(referenceDate, 2),
+      title: 'Run Resume ATS Score Scan',
+      timeLabel: '07:00 PM',
+      category: 'Helper AI',
+      route: `${ROUTES.student.helperAi}?tab=ats-score`,
+    },
+    {
+      id: 'stu-evt-skill-gap',
+      dateKey: addDaysToDateKey(referenceDate, 4),
+      title: 'Close CI/CD & Kubernetes Skill Gaps',
+      timeLabel: 'Goal track',
+      category: 'Recommendation',
+      route: `${ROUTES.student.courses}?tab=recommended`,
+    },
+    {
+      id: 'stu-evt-role-check',
+      dateKey: addDaysToDateKey(referenceDate, 8),
+      title: 'Weekly Study & Goal Role Check',
+      timeLabel: '06:30 PM',
+      category: 'Roles',
+      route: `${ROUTES.student.allRoles}?tab=goals`,
+    },
+  ]
+}
+
+export function buildInitialAiThreads(): AiChatThread[] {
+  const gapPrompt = 'What skills am I missing for my selected career roles?'
+  const gapReply = generateAssistantReply(gapPrompt, 'student', 'Dashboard')
+
+  const atsPrompt = 'How can I improve my resume ATS score?'
+  const atsReply = generateAssistantReply(atsPrompt, 'student', 'Helper AI')
+
+  return [
+    {
+      id: 'thread-new',
+      title: 'New Chat',
+      updatedAtLabel: 'Now',
+      messages: [],
+    },
+    {
+      id: 'thread-skill-gaps',
+      title: 'Missing skills for goal roles',
+      updatedAtLabel: 'Today',
+      messages: [
+        {
+          id: 'seed-gap-user',
+          role: 'user',
+          content: gapPrompt,
+          createdAt: '08:15 PM',
+        },
+        {
+          id: 'seed-gap-ai',
+          role: 'assistant',
+          createdAt: '08:15 PM',
+          ...gapReply,
+        },
+      ],
+    },
+    {
+      id: 'thread-ats-score',
+      title: 'Improve resume ATS score',
+      updatedAtLabel: 'Yesterday',
+      messages: [
+        {
+          id: 'seed-ats-user',
+          role: 'user',
+          content: atsPrompt,
+          createdAt: '06:40 PM',
+        },
+        {
+          id: 'seed-ats-ai',
+          role: 'assistant',
+          createdAt: '06:40 PM',
+          ...atsReply,
+        },
+      ],
+    },
+  ]
 }
