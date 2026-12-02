@@ -5,6 +5,7 @@ import {
   RiSparklingLine,
 } from '@remixicon/react'
 
+import { CollapsibleSummarySection } from '@/components/shared/CollapsibleSummarySection'
 import {
   StaggerGroup,
   StaggerItem,
@@ -49,7 +50,13 @@ export function StudentSummaryCards({
   const kickedCount = enrollments.filter((e) => e.status === 'KICKED').length
 
   return (
-    <StaggerGroup className="grid grid-cols-1 gap-4 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 [&_[data-slot=card]]:bg-linear-to-t [&_[data-slot=card]]:from-primary/5 [&_[data-slot=card]]:to-card [&_[data-slot=card]]:shadow-xs dark:[&_[data-slot=card]]:bg-card">
+    <CollapsibleSummarySection
+      storageKey="skilltrack-summary-student-dashboard"
+      title="Dashboard Summary"
+      summary={`${skillScorePercent}% skills · ${selectedRoleCount} roles · ${enrollments.length} courses · ${certificateCount} certificates`}
+      className="px-4 lg:px-6"
+    >
+      <StaggerGroup className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 [&_[data-slot=card]]:bg-linear-to-t [&_[data-slot=card]]:from-primary/5 [&_[data-slot=card]]:to-card [&_[data-slot=card]]:shadow-xs dark:[&_[data-slot=card]]:bg-card">
       <StaggerItem className="h-full">
         <Card className="@container/card h-full">
           <CardHeader>
@@ -156,5 +163,6 @@ export function StudentSummaryCards({
         </Card>
       </StaggerItem>
     </StaggerGroup>
+    </CollapsibleSummarySection>
   )
 }

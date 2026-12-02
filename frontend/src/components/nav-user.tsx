@@ -9,7 +9,6 @@ import {
   RiFileCheckLine,
   RiForbidLine,
   RiGraduationCapLine,
-  RiGroupLine,
   RiLayoutColumnLine,
   RiLogoutBoxLine,
   RiMoonLine,
@@ -133,14 +132,14 @@ const ROLE_QUICK_LINKS: Record<DashboardRoleKey, ReadonlyArray<QuickLinkItem>> =
         icon: <RiUserLine />,
       },
       {
+        label: 'Dashboard',
+        route: ROUTES.provider.dashboard,
+        icon: <RiDashboardLine />,
+      },
+      {
         label: 'Courses',
         route: ROUTES.provider.courses,
         icon: <RiBookOpenLine />,
-      },
-      {
-        label: 'Trainers',
-        route: ROUTES.provider.trainers,
-        icon: <RiGroupLine />,
       },
     ],
     admin: [

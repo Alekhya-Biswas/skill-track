@@ -14,14 +14,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
+import { RightSidebarShell } from '@/components/shared/RightSidebarShell'
 import { Button } from '@/components/ui/button'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -30,7 +24,6 @@ import {
   type AiMessage,
 } from '@/features/ai-assistant/ai-assistant-data'
 import { FAST_TRANSITION } from '@/lib/motion'
-import { cn } from 'cn'
 import {
   getPageTitleFromPathname,
   getRoleFromPathname,
@@ -392,51 +385,16 @@ export function AiAssistantSidebar({
     </div>
   )
 
-  if (isDesktop) {
-    return (
-      <aside
-        aria-label="AI Assistant sidebar"
-        aria-hidden={!open}
-        data-state={open ? 'expanded' : 'collapsed'}
-        className="hidden shrink-0 text-sidebar-foreground lg:block"
-      >
-        <div
-          className={cn(
-            'relative h-svh bg-transparent transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]',
-            open ? 'w-(--sidebar-width)' : 'w-0',
-          )}
-        />
-        <div
-          inert={!open}
-          className={cn(
-            'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) p-2 transition-[right] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex',
-            open
-              ? 'right-0'
-              : 'pointer-events-none right-[calc(var(--sidebar-width)*-1)]',
-          )}
-        >
-          {panelContent}
-        </div>
-      </aside>
-    )
-  }
-
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className="w-(--sidebar-width)! max-w-none bg-sidebar p-2 text-sidebar-foreground"
-      >
-        <SheetHeader className="sr-only">
-          <SheetTitle>Skill-Track AI Assistant</SheetTitle>
-          <SheetDescription>
-            Ask context-aware questions about courses, roles, skills, and
-            workflows.
-          </SheetDescription>
-        </SheetHeader>
-        {panelContent}
-      </SheetContent>
-    </Sheet>
+    <RightSidebarShell
+      open={open}
+      isDesktop={isDesktop}
+      onOpenChange={onOpenChange}
+      ariaLabel="AI Assistant sidebar"
+      sheetTitle="Skill-Track AI Assistant"
+      sheetDescription="Ask context-aware questions about courses, roles, skills, and workflows."
+    >
+      {panelContent}
+    </RightSidebarShell>
   )
 }

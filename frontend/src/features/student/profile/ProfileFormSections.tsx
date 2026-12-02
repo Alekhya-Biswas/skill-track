@@ -367,7 +367,7 @@ export function ProfileFormSections({
       >
         <TabsList
           aria-label="Profile sections"
-          className="grid h-auto! w-full grid-cols-2 gap-1 rounded-lg bg-muted/80 p-1 group-data-horizontal/tabs:h-auto sm:flex sm:flex-wrap sm:items-center sm:justify-start @[980px]/main:hidden"
+          className="grid h-auto! w-full grid-cols-2 gap-1 rounded-lg bg-muted/80 p-1 group-data-horizontal/tabs:h-auto sm:flex sm:flex-wrap sm:items-center sm:justify-start lg:hidden"
         >
           {(PAGE_TABS_BY_PATH[ROUTES.student.profile]?.tabs ?? []).map(
             (tab) => {

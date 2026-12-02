@@ -1,4 +1,9 @@
-import { RiLayoutRightLine } from '@remixicon/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
+  RiLayoutRightLine,
+} from '@remixicon/react'
 import { cn } from 'cn'
 import { motion } from 'framer-motion'
 import { useLocation, useSearchParams } from 'react-router-dom'
@@ -14,15 +19,32 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useResolvedHeaderTabCounts } from '@/hooks/useHeaderTabCounts'
 import { FAST_TRANSITION } from '@/lib/motion'
-import { getPageTitleFromPathname } from '@/routes/navigation'
+import {
+  getPageTitleFromPathname,
+  getRoleFromPathname,
+} from '@/routes/navigation'
 import {
   getPageTabsForPathname,
   resolveActivePageTab,
+  type PageTabsConfig,
 } from '@/routes/page-tabs'
+import type { HeaderTabCounts } from '@/context/HeaderTabsContext'
 
 interface SiteHeaderProps {
   aiOpen?: boolean
   onToggleAi?: () => void
+}
+
+interface ScrollState {
+  isScrollable: boolean
+  canScrollLeft: boolean
+  canScrollRight: boolean
+}
+
+const INITIAL_SCROLL_STATE: ScrollState = {
+  isScrollable: false,
+  canScrollLeft: false,
+  canScrollRight: false,
 }
 
 const SIDEBAR_TRIGGER_TOOLTIPS: Record<SidebarMode, string> = {
@@ -31,10 +53,197 @@ const SIDEBAR_TRIGGER_TOOLTIPS: Record<SidebarMode, string> = {
   hidden: 'Sidebar: Hidden (click to open, Ctrl+B)',
 }
 
+interface HeaderScrollableTabsProps {
+  tabsConfig: PageTabsConfig
+  pageTitle: string
+  activeTab: string
+  tabCounts: HeaderTabCounts
+  onTabChange: (value: string) => void
+}
+
+function HeaderScrollableTabs({
+  tabsConfig,
+  pageTitle,
+  activeTab,
+  tabCounts,
+  onTabChange,
+}: HeaderScrollableTabsProps) {
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const [scrollState, setScrollState] =
+    useState<ScrollState>(INITIAL_SCROLL_STATE)
+
+  const measureScroll = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    const maxScroll = el.scrollWidth - el.clientWidth
+    const nextIsScrollable = maxScroll > 2
+    const nextCanLeft = nextIsScrollable && el.scrollLeft > 2
+    const nextCanRight = nextIsScrollable && el.scrollLeft < maxScroll - 2
+
+    setScrollState((prev) => {
+      if (
+        prev.isScrollable === nextIsScrollable &&
+        prev.canScrollLeft === nextCanLeft &&
+        prev.canScrollRight === nextCanRight
+      ) {
+        return prev
+      }
+      return {
+        isScrollable: nextIsScrollable,
+        canScrollLeft: nextCanLeft,
+        canScrollRight: nextCanRight,
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    const frame = window.requestAnimationFrame(measureScroll)
+    const observer = new ResizeObserver(measureScroll)
+    observer.observe(el)
+    if (el.parentElement) {
+      observer.observe(el.parentElement)
+    }
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [measureScroll, tabsConfig.id, tabsConfig.tabs.length])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    const frame = window.requestAnimationFrame(() => {
+      const selected = el.querySelector<HTMLElement>('[aria-selected="true"]')
+      if (selected) {
+        selected.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'nearest',
+        })
+      }
+      measureScroll()
+    })
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+    }
+  }, [activeTab, measureScroll, tabsConfig.id])
+
+  const handleScrollStep = (direction: 'left' | 'right') => {
+    const el = scrollRef.current
+    if (!el) return
+
+    const delta = Math.max(140, Math.round(el.clientWidth * 0.65))
+    el.scrollBy({
+      left: direction === 'left' ? -delta : delta,
+      behavior: 'smooth',
+    })
+  }
+
+  return (
+    <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (typeof value === 'string') {
+            onTabChange(value)
+          }
+        }}
+        className="w-full min-w-0 items-center"
+      >
+        <div className="flex h-8 w-fit max-w-full min-w-0 items-center gap-0.5 rounded-lg bg-muted/80 p-[3px]">
+          {scrollState.isScrollable ? (
+            <ActionTooltip label="Scroll tabs left" side="bottom">
+              <button
+                type="button"
+                onClick={() => handleScrollStep('left')}
+                disabled={!scrollState.canScrollLeft}
+                aria-label="Scroll tabs left"
+                className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+              >
+                <RiArrowLeftSLine className="size-4" />
+              </button>
+            </ActionTooltip>
+          ) : null}
+
+          <TabsList
+            ref={scrollRef}
+            onScroll={measureScroll}
+            aria-label={`${pageTitle} sections`}
+            className="flex h-7 w-auto min-w-0 shrink items-center justify-start gap-0.5 overflow-x-auto rounded-md bg-transparent p-0 group-data-horizontal/tabs:h-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {tabsConfig.tabs.map((tab) => {
+              const Icon = tab.icon
+              const count = tabCounts[tab.value]
+              const isActive = activeTab === tab.value
+              const tooltipText =
+                typeof count === 'number' && count > 0
+                  ? `${tab.tooltip} (${count} ${count === 1 ? 'issue' : 'issues'})`
+                  : tab.tooltip
+
+              return (
+                <ActionTooltip
+                  key={tab.value}
+                  label={tooltipText}
+                  side="bottom"
+                >
+                  <TabsTrigger
+                    value={tab.value}
+                    className="relative h-7 flex-none shrink-0 gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium data-active:border-transparent! data-active:bg-transparent! data-active:shadow-none!"
+                  >
+                    {isActive ? (
+                      <motion.span
+                        layoutId={`header-active-tab-${tabsConfig.id}`}
+                        transition={FAST_TRANSITION}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-md bg-background shadow-xs dark:border dark:border-input dark:bg-input/40"
+                      />
+                    ) : null}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <Icon className="size-3.5 shrink-0" />
+                      <span>{tab.label}</span>
+                      {typeof count === 'number' && count > 0 ? (
+                        <span className="text-[11px] font-semibold text-destructive">
+                          ({count})
+                        </span>
+                      ) : null}
+                    </span>
+                  </TabsTrigger>
+                </ActionTooltip>
+              )
+            })}
+          </TabsList>
+
+          {scrollState.isScrollable ? (
+            <ActionTooltip label="Scroll tabs right" side="bottom">
+              <button
+                type="button"
+                onClick={() => handleScrollStep('right')}
+                disabled={!scrollState.canScrollRight}
+                aria-label="Scroll tabs right"
+                className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+              >
+                <RiArrowRightSLine className="size-4" />
+              </button>
+            </ActionTooltip>
+          ) : null}
+        </div>
+      </Tabs>
+    </div>
+  )
+}
+
 export function SiteHeader({ aiOpen = false, onToggleAi }: SiteHeaderProps) {
   const { pathname } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { isMobile, mode } = useSidebar()
+  const isProvider = getRoleFromPathname(pathname) === 'provider'
   const pageTitle = getPageTitleFromPathname(pathname)
   const tabsConfig = getPageTabsForPathname(pathname)
   const tabCounts = useResolvedHeaderTabCounts(pathname)
@@ -55,152 +264,79 @@ export function SiteHeader({ aiOpen = false, onToggleAi }: SiteHeaderProps) {
     )
   }
 
-  const leftSlot = (
-    <div
-      className={cn(
-        'flex h-(--header-height) min-w-0 items-center gap-1 lg:gap-2',
-        tabsConfig?.wideSingleRow
-          ? '@[980px]/header:justify-self-start'
-          : tabsConfig
-            ? '@[820px]/header:justify-self-start'
-            : '',
-      )}
-    >
-      <ActionTooltip
-        label={
-          isMobile
-            ? 'Toggle menu sidebar (Ctrl+B)'
-            : SIDEBAR_TRIGGER_TOOLTIPS[mode]
-        }
-        side="bottom"
-      >
-        <SidebarTrigger className="-ml-1 shrink-0" />
-      </ActionTooltip>
-      <Separator
-        orientation="vertical"
-        className="mx-1.5 h-4 shrink-0 data-vertical:self-auto sm:mx-2"
-      />
-      <h1 className="truncate text-base font-medium">{pageTitle}</h1>
-    </div>
-  )
-
-  const rightSlot = (
-    <div
-      className={cn(
-        'ml-auto flex h-(--header-height) shrink-0 items-center gap-1.5 sm:gap-2',
-        tabsConfig?.wideSingleRow
-          ? '@[980px]/header:ml-0 @[980px]/header:justify-self-end'
-          : tabsConfig
-            ? '@[820px]/header:ml-0 @[820px]/header:justify-self-end'
-            : '',
-      )}
-    >
-      {onToggleAi ? (
-        <ActionTooltip
-          label={
-            aiOpen ? 'Hide AI sidebar (Ctrl+I)' : 'Open AI sidebar (Ctrl+I)'
-          }
-          side="bottom"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="-mr-1"
-            onClick={onToggleAi}
-            aria-expanded={aiOpen}
-            aria-label="Toggle AI Sidebar"
-          >
-            <RiLayoutRightLine />
-            <span className="sr-only">Toggle AI Sidebar</span>
-          </Button>
-        </ActionTooltip>
-      ) : null}
-    </div>
-  )
-
   return (
     <header className="@container/header sticky top-0 z-20 flex h-(--header-height) w-full min-w-0 shrink-0 items-center border-b bg-background/95 backdrop-blur-xs transition-[width,height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] md:rounded-t-xl">
-      <div
-        className={cn(
-          'flex h-full w-full min-w-0 items-center justify-between gap-x-2 px-4 lg:px-6',
-          tabsConfig?.wideSingleRow
-            ? '@[980px]/header:grid @[980px]/header:grid-cols-[1fr_auto_1fr] @[980px]/header:gap-x-3'
-            : tabsConfig
-              ? '@[820px]/header:grid @[820px]/header:grid-cols-[1fr_auto_1fr] @[820px]/header:gap-x-3'
-              : '',
-        )}
-      >
-        {leftSlot}
+      <div className="flex h-full w-full min-w-0 items-center justify-between gap-x-2 px-4 lg:gap-x-3 lg:px-6">
+        <div
+          className={cn(
+            'flex h-(--header-height) min-w-0 shrink-0 items-center gap-1 lg:gap-2',
+            tabsConfig ? 'max-w-44 sm:max-w-56 lg:max-w-48 xl:max-w-none' : '',
+          )}
+        >
+          <ActionTooltip
+            label={
+              isMobile
+                ? 'Toggle menu sidebar (Ctrl+B)'
+                : SIDEBAR_TRIGGER_TOOLTIPS[mode]
+            }
+            side="bottom"
+          >
+            <SidebarTrigger className="-ml-1 shrink-0" />
+          </ActionTooltip>
+          <Separator
+            orientation="vertical"
+            className="mx-1.5 h-4 shrink-0 data-vertical:self-auto sm:mx-2"
+          />
+          <h1 className="truncate text-base font-medium">{pageTitle}</h1>
+        </div>
 
         {tabsConfig ? (
-          <div
-            className={cn(
-              'hidden justify-center justify-self-center',
-              tabsConfig.wideSingleRow
-                ? '@[980px]/header:flex'
-                : '@[820px]/header:flex',
-            )}
-          >
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) => {
-                if (typeof value === 'string') {
-                  handleTabChange(value)
-                }
-              }}
-              className="w-fit"
-            >
-              <TabsList
-                aria-label={`${pageTitle} sections`}
-                className="flex h-8 w-fit items-center gap-0.5 rounded-lg bg-muted/80 p-[3px]"
-              >
-                {tabsConfig.tabs.map((tab) => {
-                  const Icon = tab.icon
-                  const count = tabCounts[tab.value]
-                  const isActive = activeTab === tab.value
-                  const tooltipText =
-                    typeof count === 'number' && count > 0
-                      ? `${tab.tooltip} (${count} ${count === 1 ? 'issue' : 'issues'})`
-                      : tab.tooltip
-
-                  return (
-                    <ActionTooltip
-                      key={tab.value}
-                      label={tooltipText}
-                      side="bottom"
-                    >
-                      <TabsTrigger
-                        value={tab.value}
-                        className="relative h-7 flex-none gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium data-active:border-transparent! data-active:bg-transparent! data-active:shadow-none!"
-                      >
-                        {isActive ? (
-                          <motion.span
-                            layoutId={`header-active-tab-${tabsConfig.id}`}
-                            transition={FAST_TRANSITION}
-                            aria-hidden="true"
-                            className="absolute inset-0 rounded-md bg-background shadow-xs dark:border dark:border-input dark:bg-input/40"
-                          />
-                        ) : null}
-                        <span className="relative z-10 inline-flex items-center gap-1.5">
-                          <Icon className="size-3.5 shrink-0" />
-                          <span>{tab.label}</span>
-                          {typeof count === 'number' && count > 0 ? (
-                            <span className="text-[11px] font-semibold text-destructive">
-                              ({count})
-                            </span>
-                          ) : null}
-                        </span>
-                      </TabsTrigger>
-                    </ActionTooltip>
-                  )
-                })}
-              </TabsList>
-            </Tabs>
-          </div>
+          <HeaderScrollableTabs
+            tabsConfig={tabsConfig}
+            pageTitle={pageTitle}
+            activeTab={activeTab}
+            tabCounts={tabCounts}
+            onTabChange={handleTabChange}
+          />
         ) : null}
 
-        {rightSlot}
+        <div className="ml-auto flex h-(--header-height) shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
+          {onToggleAi ? (
+            <ActionTooltip
+              label={
+                isProvider
+                  ? aiOpen
+                    ? 'Hide schedule & alerts (Ctrl+I)'
+                    : 'Open schedule & alerts (Ctrl+I)'
+                  : aiOpen
+                    ? 'Hide AI sidebar (Ctrl+I)'
+                    : 'Open AI sidebar (Ctrl+I)'
+              }
+              side="bottom"
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="-mr-1"
+                onClick={onToggleAi}
+                aria-expanded={aiOpen}
+                aria-label={
+                  isProvider
+                    ? 'Toggle Schedule and Alerts'
+                    : 'Toggle AI Sidebar'
+                }
+              >
+                <RiLayoutRightLine />
+                <span className="sr-only">
+                  {isProvider
+                    ? 'Toggle Schedule and Alerts'
+                    : 'Toggle AI Sidebar'}
+                </span>
+              </Button>
+            </ActionTooltip>
+          ) : null}
+        </div>
       </div>
     </header>
   )

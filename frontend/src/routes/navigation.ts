@@ -36,7 +36,7 @@ export const ROLE_META: Record<
   },
   provider: {
     label: 'Course Provider',
-    defaultRoute: ROUTES.provider.courses,
+    defaultRoute: ROUTES.provider.dashboard,
   },
   admin: {
     label: 'Admin',
@@ -115,6 +115,7 @@ export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
     },
   ],
   provider: [
+    { title: 'Dashboard', url: ROUTES.provider.dashboard, icon: 'dashboard' },
     { title: 'Courses', url: ROUTES.provider.courses, icon: 'courses' },
     { title: 'Trainers', url: ROUTES.provider.trainers, icon: 'trainers' },
     { title: 'All Roles', url: ROUTES.provider.allRoles, icon: 'roles' },

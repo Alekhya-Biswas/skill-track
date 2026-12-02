@@ -43,12 +43,18 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { EvaluatedCatalogRole } from '@/features/student/roles/RoleDetailDialog'
-import type { CatalogCareerRole } from '@/features/student/roles/student-roles-data'
+import {
+  EXPERIENCE_LABELS,
+  PAY_LABELS,
+  matchesExperienceRange,
+  matchesPayRange,
+  type CatalogCareerRole,
+  type ExperienceFilter,
+  type PayRangeFilter,
+} from '@/features/student/roles/student-roles-data'
 import { ROUTES } from '@/routes/paths'
 
 type RoleSortOption = 'best-match' | 'pay-desc' | 'exp-asc' | 'fewest-gaps'
-type PayRangeFilter = 'all' | 'up-to-12' | '13-to-18' | '19-plus'
-type ExperienceFilter = 'all' | 'entry' | 'mid' | 'senior'
 type SkillStatusFilter = 'all' | 'missing' | 'covered'
 
 const SORT_LABELS: Record<RoleSortOption, string> = {
@@ -58,41 +64,10 @@ const SORT_LABELS: Record<RoleSortOption, string> = {
   'fewest-gaps': 'Fewest Gaps',
 }
 
-const PAY_LABELS: Record<PayRangeFilter, string> = {
-  all: 'All pay ranges',
-  'up-to-12': 'Up to 12 LPA',
-  '13-to-18': '13 to 18 LPA',
-  '19-plus': '19+ LPA',
-}
-
-const EXPERIENCE_LABELS: Record<ExperienceFilter, string> = {
-  all: 'All experience',
-  entry: '0 to 1 yr',
-  mid: '2 to 3 yrs',
-  senior: '4+ yrs',
-}
-
 const SKILL_STATUS_LABELS: Record<SkillStatusFilter, string> = {
   all: 'All skills',
   missing: 'Missing only',
   covered: 'Covered only',
-}
-
-function matchesPayRange(payLpa: number, range: PayRangeFilter): boolean {
-  if (range === 'up-to-12') return payLpa <= 12
-  if (range === '13-to-18') return payLpa >= 13 && payLpa <= 18
-  if (range === '19-plus') return payLpa >= 19
-  return true
-}
-
-function matchesExperienceRange(
-  experienceYears: number,
-  range: ExperienceFilter,
-): boolean {
-  if (range === 'entry') return experienceYears <= 1
-  if (range === 'mid') return experienceYears >= 2 && experienceYears <= 3
-  if (range === 'senior') return experienceYears >= 4
-  return true
 }
 
 interface AllRolesSectionProps {

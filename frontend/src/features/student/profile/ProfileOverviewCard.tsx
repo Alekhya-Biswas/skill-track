@@ -10,6 +10,7 @@ import {
 import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
+import { CollapsibleSummarySection } from '@/components/shared/CollapsibleSummarySection'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -48,7 +49,12 @@ export function ProfileOverviewCard({
   }
 
   return (
-    <Card>
+    <CollapsibleSummarySection
+      storageKey="skilltrack-summary-student-profile"
+      title="Profile Overview"
+      summary={`${profile.name.trim() || 'Student'} · ${profile.id}`}
+    >
+      <Card>
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3.5">
           <Avatar size="lg" className="size-12 shrink-0">
@@ -129,5 +135,6 @@ export function ProfileOverviewCard({
         </div>
       </CardContent>
     </Card>
+    </CollapsibleSummarySection>
   )
 }

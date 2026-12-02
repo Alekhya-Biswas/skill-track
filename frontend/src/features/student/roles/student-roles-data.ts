@@ -10,6 +10,51 @@ export interface CatalogCareerRole extends CareerRole {
   category: RoleCategory
 }
 
+export type PayRangeFilter = 'all' | 'up-to-12' | '13-to-18' | '19-plus'
+export type ExperienceFilter = 'all' | 'entry' | 'mid' | 'senior'
+
+export const ROLE_CATEGORIES: readonly RoleCategory[] = [
+  'Engineering',
+  'Cloud & DevOps',
+  'Data & AI',
+  'Security & Quality',
+]
+
+export const PAY_LABELS: Record<PayRangeFilter, string> = {
+  all: 'All pay ranges',
+  'up-to-12': 'Up to 12 LPA',
+  '13-to-18': '13 to 18 LPA',
+  '19-plus': '19+ LPA',
+}
+
+export const EXPERIENCE_LABELS: Record<ExperienceFilter, string> = {
+  all: 'All experience',
+  entry: '0 to 1 yr',
+  mid: '2 to 3 yrs',
+  senior: '4+ yrs',
+}
+
+export function matchesPayRange(payLpa: number, range: PayRangeFilter): boolean {
+  if (range === 'up-to-12') return payLpa <= 12
+  if (range === '13-to-18') return payLpa >= 13 && payLpa <= 18
+  if (range === '19-plus') return payLpa >= 19
+  return true
+}
+
+export function matchesExperienceRange(
+  experienceYears: number,
+  range: ExperienceFilter,
+): boolean {
+  if (range === 'entry') return experienceYears <= 1
+  if (range === 'mid') return experienceYears >= 2 && experienceYears <= 3
+  if (range === 'senior') return experienceYears >= 4
+  return true
+}
+
+export function formatRoleExperience(experienceYears: number): string {
+  return experienceYears === 0 ? 'Entry (0 yrs)' : `${experienceYears}+ yrs`
+}
+
 export const CATALOG_CAREER_ROLES: CatalogCareerRole[] = [
   {
     id: 'role-backend',
