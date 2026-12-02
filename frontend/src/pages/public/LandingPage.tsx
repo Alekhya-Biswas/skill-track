@@ -26,13 +26,13 @@ export default function LandingPage() {
           Student Dashboard
         </Link>
         <Link
-          to={ROUTES.provider.courses}
+          to={ROUTES.provider.dashboard}
           className={buttonVariants({ variant: 'secondary', size: 'sm' })}
         >
           Provider Dashboard
         </Link>
         <Link
-          to={ROUTES.admin.pendingReview}
+          to={ROUTES.admin.dashboard}
           className={buttonVariants({ variant: 'secondary', size: 'sm' })}
         >
           Admin Dashboard

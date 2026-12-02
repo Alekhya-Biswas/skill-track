@@ -3,7 +3,6 @@ import {
   RiAddLine,
   RiArrowRightUpLine,
   RiCalendarCheckLine,
-  RiCheckLine,
   RiDeleteBinLine,
 } from '@remixicon/react'
 import { useNavigate } from 'react-router-dom'
@@ -14,6 +13,7 @@ import { ActionTooltip } from '@/components/shared/ActionTooltip'
 import { DatePicker } from '@/components/shared/DatePicker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Card,
   CardAction,
@@ -188,24 +188,16 @@ export function UpcomingScheduleCard({
                       <ActionTooltip
                         label={isDone ? 'Mark pending' : 'Mark completed'}
                       >
-                        <button
-                          type="button"
-                          onClick={() => onToggleComplete(item.id)}
+                        <Checkbox
+                          checked={isDone}
+                          onCheckedChange={() => onToggleComplete(item.id)}
                           aria-label={
                             isDone
                               ? `Mark ${item.title} as pending`
                               : `Mark ${item.title} as completed`
                           }
-                          aria-pressed={isDone}
-                          className={cn(
-                            'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
-                            isDone
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-muted-foreground/40 text-transparent hover:border-primary',
-                          )}
-                        >
-                          <RiCheckLine className="size-3" />
-                        </button>
+                          className="mt-0.5 size-4.5 rounded-full"
+                        />
                       </ActionTooltip>
 
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

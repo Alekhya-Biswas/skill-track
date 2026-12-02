@@ -331,26 +331,30 @@ export function AiChatPanel({
                 {!isEditing ? (
                   <div className="flex shrink-0 items-center gap-0.5 opacity-80 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                     <ActionTooltip label="Rename chat" side="bottom">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => startRename(thread.id, thread.title)}
                         aria-label={`Rename ${thread.title}`}
-                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="size-5 text-muted-foreground hover:text-foreground"
                       >
-                        <RiPencilLine className="size-3" />
-                      </button>
+                        <RiPencilLine />
+                      </Button>
                     </ActionTooltip>
                     <ActionTooltip label="Delete chat" side="bottom">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() =>
                           handleDeleteThread(thread.id, thread.title)
                         }
                         aria-label={`Delete ${thread.title}`}
-                        className="rounded p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+                        className="size-5 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
                       >
-                        <RiDeleteBinLine className="size-3" />
-                      </button>
+                        <RiDeleteBinLine />
+                      </Button>
                     </ActionTooltip>
                   </div>
                 ) : null}

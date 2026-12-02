@@ -2,26 +2,32 @@ import { useCallback, useState, type ReactNode } from 'react'
 
 import {
   HeaderTabsContext,
+  type HeaderTabCountEntry,
+  type HeaderTabCountTone,
   type HeaderTabCounts,
 } from '@/context/HeaderTabsContext'
 
 export function HeaderTabsProvider({ children }: { children: ReactNode }) {
-  const [countsByPath, setCountsByPath] = useState<
-    Record<string, HeaderTabCounts | undefined>
+  const [entriesByPath, setEntriesByPath] = useState<
+    Record<string, HeaderTabCountEntry | undefined>
   >({})
 
   const setTabCounts = useCallback(
-    (pathname: string, counts: HeaderTabCounts) => {
-      setCountsByPath((prev) => ({
+    (
+      pathname: string,
+      counts: HeaderTabCounts,
+      tone: HeaderTabCountTone = 'issue',
+    ) => {
+      setEntriesByPath((prev) => ({
         ...prev,
-        [pathname]: counts,
+        [pathname]: { counts, tone },
       }))
     },
     [],
   )
 
   const clearTabCounts = useCallback((pathname: string) => {
-    setCountsByPath((prev) => {
+    setEntriesByPath((prev) => {
       if (!(pathname in prev)) return prev
       const next = { ...prev }
       delete next[pathname]
@@ -31,7 +37,7 @@ export function HeaderTabsProvider({ children }: { children: ReactNode }) {
 
   return (
     <HeaderTabsContext.Provider
-      value={{ countsByPath, setTabCounts, clearTabCounts }}
+      value={{ entriesByPath, setTabCounts, clearTabCounts }}
     >
       {children}
     </HeaderTabsContext.Provider>

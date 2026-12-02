@@ -2,16 +2,24 @@ import { useContext, useEffect } from 'react'
 
 import {
   HeaderTabsContext,
+  type HeaderTabCountEntry,
+  type HeaderTabCountTone,
   type HeaderTabCounts,
 } from '@/context/HeaderTabsContext'
+
+interface UseHeaderTabCountsOptions {
+  tone?: HeaderTabCountTone
+}
 
 export function useHeaderTabCounts(
   pathname: string,
   counts: HeaderTabCounts,
+  options?: UseHeaderTabCountsOptions,
 ) {
   const context = useContext(HeaderTabsContext)
   const setTabCounts = context?.setTabCounts
   const clearTabCounts = context?.clearTabCounts
+  const tone: HeaderTabCountTone = options?.tone ?? 'issue'
 
   const serialized = Object.entries(counts)
     .filter(([, count]) => typeof count === 'number' && count > 0)
@@ -33,8 +41,8 @@ export function useHeaderTabCounts(
       }
     }
 
-    setTabCounts(pathname, next)
-  }, [pathname, serialized, setTabCounts])
+    setTabCounts(pathname, next, tone)
+  }, [pathname, serialized, setTabCounts, tone])
 
   useEffect(() => {
     return () => {
@@ -43,7 +51,18 @@ export function useHeaderTabCounts(
   }, [pathname, clearTabCounts])
 }
 
-export function useResolvedHeaderTabCounts(pathname: string): HeaderTabCounts {
+const EMPTY_TAB_ENTRY: HeaderTabCountEntry = {
+  counts: {},
+  tone: 'issue',
+}
+
+export function useResolvedHeaderTabMeta(
+  pathname: string,
+): HeaderTabCountEntry {
   const context = useContext(HeaderTabsContext)
-  return context?.countsByPath[pathname] ?? {}
+  return context?.entriesByPath[pathname] ?? EMPTY_TAB_ENTRY
+}
+
+export function useResolvedHeaderTabCounts(pathname: string): HeaderTabCounts {
+  return useResolvedHeaderTabMeta(pathname).counts
 }

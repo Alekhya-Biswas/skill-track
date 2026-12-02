@@ -135,22 +135,24 @@ export function FeedbackComposerCard({
                 {[1, 2, 3, 4, 5].map((star) => {
                   const isFilled = star <= effectiveRating
                   return (
-                    <button
+                    <Button
                       key={star}
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       role="radio"
                       aria-checked={rating === star}
                       aria-label={`Rate ${star} out of 5 stars`}
                       onMouseEnter={() => setHoveredRating(star)}
                       onClick={() => setRating(star)}
-                      className="rounded-md p-1 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring"
+                      className="transition-transform hover:scale-105 hover:bg-transparent"
                     >
                       {isFilled ? (
                         <RiStarFill className="size-5 text-amber-500" />
                       ) : (
                         <RiStarLine className="size-5 text-muted-foreground/60" />
                       )}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>

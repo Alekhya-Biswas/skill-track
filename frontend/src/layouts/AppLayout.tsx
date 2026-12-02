@@ -16,6 +16,7 @@ import { DashboardSkeleton } from '@/components/shared/DashboardSkeleton'
 import { GeminiViewportOverlay } from '@/components/shared/GeminiViewportOverlay'
 import { SiteHeader } from '@/components/site-header'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { AdminActivitySidebar } from '@/features/admin/sidebar/AdminActivitySidebar'
 import { AiAssistantSidebar } from '@/features/ai-assistant/AiAssistantSidebar'
 import { ProviderActivitySidebar } from '@/features/provider/sidebar/ProviderActivitySidebar'
 import { useAiChat } from '@/hooks/useAiChat'
@@ -83,6 +84,9 @@ function AppLayoutShell({ children }: LayoutProps) {
     })
   }
 
+  const hasAiSidebar = activeRole === 'student'
+  const isAiWatchingPage = hasAiSidebar && aiOpen && aiCanSeePage
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
@@ -103,9 +107,6 @@ function AppLayoutShell({ children }: LayoutProps) {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isDesktop])
-
-  const hasAiSidebar = activeRole !== 'provider'
-  const isAiWatchingPage = hasAiSidebar && aiOpen && aiCanSeePage
 
   return (
     <SidebarProvider
@@ -132,7 +133,7 @@ function AppLayoutShell({ children }: LayoutProps) {
             showAiViewBadge={hasAiSidebar && aiOpen}
             aiCanSeePage={aiCanSeePage}
             aiThinking={aiThinking}
-            onToggleAiCanSeePage={toggleAiCanSeePage}
+            onToggleAiCanSeePage={hasAiSidebar ? toggleAiCanSeePage : undefined}
           />
           <div className="flex flex-1 flex-col">
             <div className="@container/main mx-auto flex w-full max-w-7xl flex-1 flex-col gap-2">
@@ -153,6 +154,12 @@ function AppLayoutShell({ children }: LayoutProps) {
       </SidebarInset>
       {activeRole === 'provider' ? (
         <ProviderActivitySidebar
+          open={aiOpen}
+          isDesktop={isDesktop}
+          onOpenChange={setAiOpen}
+        />
+      ) : activeRole === 'admin' ? (
+        <AdminActivitySidebar
           open={aiOpen}
           isDesktop={isDesktop}
           onOpenChange={setAiOpen}

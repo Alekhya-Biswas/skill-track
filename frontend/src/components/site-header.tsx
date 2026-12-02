@@ -256,7 +256,7 @@ export function SiteHeader({
   const { pathname } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { isMobile, mode } = useSidebar()
-  const isProvider = getRoleFromPathname(pathname) === 'provider'
+  const activeRole = getRoleFromPathname(pathname)
   const pageTitle = getPageTitleFromPathname(pathname)
   const tabsConfig = getPageTabsForPathname(pathname)
   const tabCounts = useResolvedHeaderTabCounts(pathname)
@@ -276,6 +276,26 @@ export function SiteHeader({
       { replace: true },
     )
   }
+
+  const rightToggleTooltip =
+    activeRole === 'provider'
+      ? aiOpen
+        ? 'Hide schedule & alerts (Ctrl+I)'
+        : 'Open schedule & alerts (Ctrl+I)'
+      : activeRole === 'admin'
+        ? aiOpen
+          ? 'Hide calendar & tasks (Ctrl+I)'
+          : 'Open calendar & tasks (Ctrl+I)'
+        : aiOpen
+          ? 'Hide AI sidebar (Ctrl+I)'
+          : 'Open AI sidebar (Ctrl+I)'
+
+  const rightToggleLabel =
+    activeRole === 'provider'
+      ? 'Toggle Schedule and Alerts'
+      : activeRole === 'admin'
+        ? 'Toggle Calendar and Tasks'
+        : 'Toggle AI Sidebar'
 
   return (
     <header className="@container/header sticky top-0 z-20 flex h-(--header-height) w-full min-w-0 shrink-0 items-center border-b bg-background/95 backdrop-blur-xs transition-[width,height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] md:rounded-t-xl">
@@ -313,84 +333,67 @@ export function SiteHeader({
           />
         ) : null}
 
-        <div className="ml-auto flex h-(--header-height) shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
-          {showAiViewBadge && onToggleAiCanSeePage ? (
-            <ActionTooltip
-              label={
-                aiCanSeePage
-                  ? 'AI sees this page while you remain in control. Click to pause.'
-                  : 'AI page view is paused. Click to let AI see this page.'
-              }
-              side="bottom"
-            >
-              <button
-                type="button"
-                aria-pressed={aiCanSeePage}
-                onClick={onToggleAiCanSeePage}
-                className={cn(
-                  'inline-flex h-6.5 items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium transition-colors',
+        {showAiViewBadge || onToggleAi ? (
+          <div className="ml-auto flex h-(--header-height) shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
+            {showAiViewBadge && onToggleAiCanSeePage ? (
+              <ActionTooltip
+                label={
                   aiCanSeePage
-                    ? 'border-sky-500/35 bg-sky-500/10 text-foreground hover:bg-sky-500/15'
-                    : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
-              >
-                {aiCanSeePage ? (
-                  <RiSparkling2Line
-                    className={cn(
-                      'size-3 shrink-0 text-sky-500',
-                      aiThinking && 'animate-pulse',
-                    )}
-                  />
-                ) : (
-                  <RiEyeOffLine className="size-3 shrink-0" />
-                )}
-                <span className="hidden sm:inline">
-                  {aiCanSeePage
-                    ? aiThinking
-                      ? 'AI updating...'
-                      : 'AI sees page'
-                    : 'AI view off'}
-                </span>
-              </button>
-            </ActionTooltip>
-          ) : null}
-
-          {onToggleAi ? (
-            <ActionTooltip
-              label={
-                isProvider
-                  ? aiOpen
-                    ? 'Hide schedule & alerts (Ctrl+I)'
-                    : 'Open schedule & alerts (Ctrl+I)'
-                  : aiOpen
-                    ? 'Hide AI sidebar (Ctrl+I)'
-                    : 'Open AI sidebar (Ctrl+I)'
-              }
-              side="bottom"
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="-mr-1"
-                onClick={onToggleAi}
-                aria-expanded={aiOpen}
-                aria-label={
-                  isProvider
-                    ? 'Toggle Schedule and Alerts'
-                    : 'Toggle AI Sidebar'
+                    ? 'AI sees this page while you remain in control. Click to pause.'
+                    : 'AI page view is paused. Click to let AI see this page.'
                 }
+                side="bottom"
               >
-                <RiLayoutRightLine />
-                <span className="sr-only">
-                  {isProvider
-                    ? 'Toggle Schedule and Alerts'
-                    : 'Toggle AI Sidebar'}
-                </span>
-              </Button>
-            </ActionTooltip>
-          ) : null}
-        </div>
+                <button
+                  type="button"
+                  aria-pressed={aiCanSeePage}
+                  onClick={onToggleAiCanSeePage}
+                  className={cn(
+                    'inline-flex h-6.5 items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium transition-colors',
+                    aiCanSeePage
+                      ? 'border-sky-500/35 bg-sky-500/10 text-foreground hover:bg-sky-500/15'
+                      : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  {aiCanSeePage ? (
+                    <RiSparkling2Line
+                      className={cn(
+                        'size-3 shrink-0 text-sky-500',
+                        aiThinking && 'animate-pulse',
+                      )}
+                    />
+                  ) : (
+                    <RiEyeOffLine className="size-3 shrink-0" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {aiCanSeePage
+                      ? aiThinking
+                        ? 'AI updating...'
+                        : 'AI sees page'
+                      : 'AI view off'}
+                  </span>
+                </button>
+              </ActionTooltip>
+            ) : null}
+
+            {onToggleAi ? (
+              <ActionTooltip label={rightToggleTooltip} side="bottom">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="-mr-1"
+                  onClick={onToggleAi}
+                  aria-expanded={aiOpen}
+                  aria-label={rightToggleLabel}
+                >
+                  <RiLayoutRightLine />
+                  <span className="sr-only">{rightToggleLabel}</span>
+                </Button>
+              </ActionTooltip>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </header>
   )

@@ -1,3 +1,4 @@
+import { PAGE_TABS_BY_PATH } from '@/routes/page-tabs'
 import { ROUTES } from '@/routes/paths'
 
 export type DashboardRoleKey = 'student' | 'provider' | 'admin'
@@ -41,97 +42,69 @@ export const ROLE_META: Record<
   },
   admin: {
     label: 'Admin',
-    defaultRoute: ROUTES.admin.pendingReview,
+    defaultRoute: ROUTES.admin.dashboard,
   },
 }
 
+function getSubItemsForRoute(url: string): RoleNavSubItem[] | undefined {
+  const tabsConfig = PAGE_TABS_BY_PATH[url]
+  if (!tabsConfig || tabsConfig.tabs.length === 0) return undefined
+  return tabsConfig.tabs.map((tab) => ({
+    title: tab.label,
+    url: `${url}?tab=${tab.value}`,
+  }))
+}
+
+function buildRoleNav(
+  items: ReadonlyArray<Omit<RoleNavItem, 'subItems'>>,
+): RoleNavItem[] {
+  return items.map((item) => ({
+    ...item,
+    subItems: getSubItemsForRoute(item.url),
+  }))
+}
+
 export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
-  student: [
+  student: buildRoleNav([
     {
       title: 'Dashboard',
       url: ROUTES.student.dashboard,
       icon: 'dashboard',
-      subItems: [
-        {
-          title: 'Enrolled Courses',
-          url: `${ROUTES.student.dashboard}?tab=enrolled`,
-        },
-        { title: 'Skills', url: `${ROUTES.student.dashboard}?tab=skills` },
-        { title: 'Roles', url: `${ROUTES.student.dashboard}?tab=roles` },
-        {
-          title: 'Certificates',
-          url: `${ROUTES.student.dashboard}?tab=certificates`,
-        },
-        { title: 'Projects', url: `${ROUTES.student.dashboard}?tab=projects` },
-        { title: 'Resumes', url: `${ROUTES.student.dashboard}?tab=resumes` },
-      ],
     },
     {
       title: 'All Roles',
       url: ROUTES.student.allRoles,
       icon: 'roles',
-      subItems: [
-        { title: 'Browse Roles', url: `${ROUTES.student.allRoles}?tab=all` },
-        { title: 'Goal Roles', url: `${ROUTES.student.allRoles}?tab=goals` },
-        {
-          title: 'Skills Matrix',
-          url: `${ROUTES.student.allRoles}?tab=skills`,
-        },
-      ],
     },
     {
       title: 'Courses',
       url: ROUTES.student.courses,
       icon: 'courses',
-      subItems: [
-        { title: 'All Courses', url: `${ROUTES.student.courses}?tab=all` },
-        {
-          title: 'Recommendations',
-          url: `${ROUTES.student.courses}?tab=recommended`,
-        },
-        {
-          title: 'Course Providers',
-          url: `${ROUTES.student.courses}?tab=providers`,
-        },
-      ],
     },
     {
       title: 'Helper AI',
       url: ROUTES.student.helperAi,
       icon: 'helperAi',
-      subItems: [
-        {
-          title: 'AI Chat',
-          url: `${ROUTES.student.helperAi}?tab=chat`,
-        },
-        {
-          title: 'Skill-Gap Check',
-          url: `${ROUTES.student.helperAi}?tab=gap-check`,
-        },
-        {
-          title: 'Course Suggestions',
-          url: `${ROUTES.student.helperAi}?tab=suggestions`,
-        },
-        {
-          title: 'ATS Score',
-          url: `${ROUTES.student.helperAi}?tab=ats-score`,
-        },
-      ],
     },
     {
       title: 'Feedback',
       url: ROUTES.student.feedback,
       icon: 'feedback',
     },
-  ],
-  provider: [
+  ]),
+  provider: buildRoleNav([
     { title: 'Dashboard', url: ROUTES.provider.dashboard, icon: 'dashboard' },
     { title: 'Courses', url: ROUTES.provider.courses, icon: 'courses' },
     { title: 'Trainers', url: ROUTES.provider.trainers, icon: 'trainers' },
     { title: 'All Roles', url: ROUTES.provider.allRoles, icon: 'roles' },
     { title: 'Feedback', url: ROUTES.provider.feedback, icon: 'feedback' },
-  ],
-  admin: [
+  ]),
+  admin: buildRoleNav([
+    {
+      title: 'Dashboard',
+      url: ROUTES.admin.dashboard,
+      icon: 'dashboard',
+    },
     {
       title: 'Pending Review',
       url: ROUTES.admin.pendingReview,
@@ -144,7 +117,8 @@ export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
     },
     { title: 'Students', url: ROUTES.admin.students, icon: 'students' },
     { title: 'Kicked', url: ROUTES.admin.kicked, icon: 'kicked' },
-  ],
+    { title: 'Feedback', url: ROUTES.admin.feedback, icon: 'feedback' },
+  ]),
 }
 
 const EXTRA_PAGE_TITLES: Record<string, string> = {

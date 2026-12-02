@@ -25,6 +25,7 @@ const ProviderTrainersPage = lazy(() => import('@/pages/provider/TrainersPage'))
 const ProviderAllRolesPage = lazy(() => import('@/pages/provider/AllRolesPage'))
 const ProviderProfilePage = lazy(() => import('@/pages/provider/ProfilePage'))
 
+const AdminDashboardPage = lazy(() => import('@/pages/admin/DashboardPage'))
 const AdminPendingReviewPage = lazy(
   () => import('@/pages/admin/PendingReviewPage'),
 )
@@ -98,6 +99,10 @@ export function App() {
             />
 
             <Route
+              path={ROUTES.admin.dashboard}
+              element={<AdminDashboardPage />}
+            />
+            <Route
               path={ROUTES.admin.pendingReview}
               element={<AdminPendingReviewPage />}
             />
@@ -109,6 +114,10 @@ export function App() {
             <Route
               path={ROUTES.admin.courseProviders}
               element={<AdminCourseProvidersPage />}
+            />
+            <Route
+              path={ROUTES.admin.feedback}
+              element={<CommonFeedbackPage />}
             />
           </Route>
 
