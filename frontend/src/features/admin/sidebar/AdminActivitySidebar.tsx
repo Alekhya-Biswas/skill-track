@@ -4,7 +4,6 @@ import {
   RiAlertLine,
   RiArrowRightUpLine,
   RiCalendarCheckLine,
-  RiCalendarEventLine,
   RiCloseLine,
 } from '@remixicon/react'
 import { useNavigate } from 'react-router-dom'
@@ -122,45 +121,35 @@ export function AdminActivitySidebar({
     toast.success('Added admin task.')
   }
 
+  const mobileCloseButton = !isDesktop ? (
+    <ActionTooltip label="Close sidebar" side="bottom">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        onClick={() => onOpenChange(false)}
+        aria-label="Close sidebar"
+      >
+        <RiCloseLine className="size-3.5" />
+      </Button>
+    </ActionTooltip>
+  ) : null
+
   const panelContent = (
-    <div className="flex size-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex flex-col gap-1 pt-1 pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <RiCalendarEventLine className="size-5 shrink-0 text-sidebar-primary" />
-            <span className="truncate text-base font-semibold">
-              Calendar &amp; Tasks
-            </span>
-          </div>
+    <div className="flex size-full flex-col gap-3 overflow-y-auto bg-sidebar text-sidebar-foreground">
+      <SidebarCalendarCard
+        collapsible
+        storageKey="skilltrack-admin-sidebar-calendar-open"
+        defaultOpen
+        title="Moderation Calendar"
+        events={events}
+        onNavigateEvent={navigateFromSidebar}
+        emptyDateText="No moderation reviews scheduled for this date."
+        headerEndSlot={mobileCloseButton}
+      />
 
-          {!isDesktop ? (
-            <ActionTooltip label="Close calendar and tasks" side="bottom">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={() => onOpenChange(false)}
-                aria-label="Close Calendar and Tasks"
-              >
-                <RiCloseLine className="size-4" />
-              </Button>
-            </ActionTooltip>
-          ) : null}
-        </div>
-        <div className="px-0.5 text-xs font-medium text-sidebar-foreground/70">
-          Moderation schedule &amp; upcoming admin tasks
-        </div>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <SidebarCalendarCard
-          events={events}
-          onNavigateEvent={navigateFromSidebar}
-          emptyDateText="No moderation reviews scheduled for this date."
-        />
-
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-1.5">
               <RiCalendarCheckLine className="size-3.5 text-primary" />
@@ -303,7 +292,6 @@ export function AdminActivitySidebar({
               ))}
             </div>
           )}
-        </div>
       </div>
     </div>
   )

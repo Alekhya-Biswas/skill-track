@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   RiAlertLine,
   RiArrowRightUpLine,
-  RiCalendarEventLine,
   RiCheckDoubleLine,
   RiCloseLine,
   RiNotification3Line,
@@ -76,45 +75,35 @@ export function ProviderActivitySidebar({
     setDismissedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
+  const mobileCloseButton = !isDesktop ? (
+    <ActionTooltip label="Close sidebar" side="bottom">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        onClick={() => onOpenChange(false)}
+        aria-label="Close sidebar"
+      >
+        <RiCloseLine className="size-3.5" />
+      </Button>
+    </ActionTooltip>
+  ) : null
+
   const panelContent = (
-    <div className="flex size-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex flex-col gap-1 pt-1 pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <RiCalendarEventLine className="size-5 shrink-0 text-sidebar-primary" />
-            <span className="truncate text-base font-semibold">
-              Schedule &amp; Alerts
-            </span>
-          </div>
+    <div className="flex size-full flex-col gap-3 overflow-y-auto bg-sidebar text-sidebar-foreground">
+      <SidebarCalendarCard
+        collapsible
+        storageKey="skilltrack-provider-sidebar-calendar-open"
+        defaultOpen
+        title="Schedule Calendar"
+        events={events}
+        onNavigateEvent={navigateFromSidebar}
+        emptyDateText="No scheduled milestones for this date."
+        headerEndSlot={mobileCloseButton}
+      />
 
-          {!isDesktop ? (
-            <ActionTooltip label="Close schedule & alerts" side="bottom">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={() => onOpenChange(false)}
-                aria-label="Close Schedule and Alerts"
-              >
-                <RiCloseLine className="size-4" />
-              </Button>
-            </ActionTooltip>
-          ) : null}
-        </div>
-        <div className="px-0.5 text-xs font-medium text-sidebar-foreground/70">
-          Provider calendar &amp; important updates
-        </div>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <SidebarCalendarCard
-          events={events}
-          onNavigateEvent={navigateFromSidebar}
-          emptyDateText="No scheduled milestones for this date."
-        />
-
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-1.5">
               <RiNotification3Line className="size-3.5 text-primary" />
@@ -222,7 +211,6 @@ export function ProviderActivitySidebar({
               ))}
             </div>
           )}
-        </div>
       </div>
     </div>
   )

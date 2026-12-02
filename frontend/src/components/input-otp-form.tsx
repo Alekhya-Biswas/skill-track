@@ -40,7 +40,7 @@ export interface InputOTPFormProps {
 }
 
 export function InputOTPForm({
-  email = 'm@example.com',
+  email = 'student@skilltrack.local',
   title = 'Verify your login',
   description = 'Enter the verification code we sent to your email address:',
   submitLabel = 'Verify',
