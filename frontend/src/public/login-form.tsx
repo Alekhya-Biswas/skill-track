@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { InputOTPForm } from '@/components/input-otp-form'
+import { InputOTPForm } from '@/public/input-otp-form'
 import { Button } from '@/components/ui/button'
 import {
   Field,
@@ -14,7 +14,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { resolveAccountAccess } from '@/features/auth/auth-access'
+import { resolveAccountAccess } from '@/public/auth-access'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/paths'
 
