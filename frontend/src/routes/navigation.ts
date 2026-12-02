@@ -14,10 +14,16 @@ export type NavIconName =
   | 'students'
   | 'courseProviders'
 
+export interface RoleNavSubItem {
+  title: string
+  url: string
+}
+
 export interface RoleNavItem {
   title: string
   url: string
   icon: NavIconName
+  subItems?: RoleNavSubItem[]
 }
 
 export const ROLE_META: Record<
@@ -40,17 +46,78 @@ export const ROLE_META: Record<
 
 export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
   student: [
-    { title: 'Dashboard', url: ROUTES.student.dashboard, icon: 'dashboard' },
-    { title: 'Courses', url: ROUTES.student.courses, icon: 'courses' },
-    { title: 'Helper AI', url: ROUTES.student.helperAi, icon: 'helperAi' },
-    { title: 'All Roles', url: ROUTES.student.allRoles, icon: 'roles' },
-    { title: 'Profile', url: ROUTES.student.profile, icon: 'profile' },
+    {
+      title: 'Dashboard',
+      url: ROUTES.student.dashboard,
+      icon: 'dashboard',
+      subItems: [
+        {
+          title: 'Enrolled Courses',
+          url: `${ROUTES.student.dashboard}?tab=enrolled`,
+        },
+        { title: 'Skills', url: `${ROUTES.student.dashboard}?tab=skills` },
+        { title: 'Roles', url: `${ROUTES.student.dashboard}?tab=roles` },
+        {
+          title: 'Certificates',
+          url: `${ROUTES.student.dashboard}?tab=certificates`,
+        },
+        { title: 'Projects', url: `${ROUTES.student.dashboard}?tab=projects` },
+        { title: 'Resumes', url: `${ROUTES.student.dashboard}?tab=resumes` },
+      ],
+    },
+    {
+      title: 'All Roles',
+      url: ROUTES.student.allRoles,
+      icon: 'roles',
+      subItems: [
+        { title: 'Browse Roles', url: `${ROUTES.student.allRoles}?tab=all` },
+        { title: 'Goal Roles', url: `${ROUTES.student.allRoles}?tab=goals` },
+        {
+          title: 'Skills Matrix',
+          url: `${ROUTES.student.allRoles}?tab=skills`,
+        },
+      ],
+    },
+    {
+      title: 'Courses',
+      url: ROUTES.student.courses,
+      icon: 'courses',
+      subItems: [
+        { title: 'All Courses', url: `${ROUTES.student.courses}?tab=all` },
+        {
+          title: 'Recommendations',
+          url: `${ROUTES.student.courses}?tab=recommended`,
+        },
+        {
+          title: 'Course Providers',
+          url: `${ROUTES.student.courses}?tab=providers`,
+        },
+      ],
+    },
+    {
+      title: 'Helper AI',
+      url: ROUTES.student.helperAi,
+      icon: 'helperAi',
+      subItems: [
+        {
+          title: 'Skill-Gap Check',
+          url: `${ROUTES.student.helperAi}?tab=gap-check`,
+        },
+        {
+          title: 'Course Suggestions',
+          url: `${ROUTES.student.helperAi}?tab=suggestions`,
+        },
+        {
+          title: 'ATS Score',
+          url: `${ROUTES.student.helperAi}?tab=ats-score`,
+        },
+      ],
+    },
   ],
   provider: [
     { title: 'Courses', url: ROUTES.provider.courses, icon: 'courses' },
     { title: 'Trainers', url: ROUTES.provider.trainers, icon: 'trainers' },
     { title: 'All Roles', url: ROUTES.provider.allRoles, icon: 'roles' },
-    { title: 'Profile', url: ROUTES.provider.profile, icon: 'profile' },
   ],
   admin: [
     {
@@ -58,14 +125,19 @@ export const ROLE_NAV_ITEMS: Record<DashboardRoleKey, RoleNavItem[]> = {
       url: ROUTES.admin.pendingReview,
       icon: 'pendingReview',
     },
-    { title: 'Kicked', url: ROUTES.admin.kicked, icon: 'kicked' },
-    { title: 'Students', url: ROUTES.admin.students, icon: 'students' },
     {
       title: 'Course Providers',
       url: ROUTES.admin.courseProviders,
       icon: 'courseProviders',
     },
+    { title: 'Students', url: ROUTES.admin.students, icon: 'students' },
+    { title: 'Kicked', url: ROUTES.admin.kicked, icon: 'kicked' },
   ],
+}
+
+const EXTRA_PAGE_TITLES: Record<string, string> = {
+  [ROUTES.student.profile]: 'Profile',
+  [ROUTES.provider.profile]: 'Profile',
 }
 
 export function getRoleFromPathname(pathname: string): DashboardRoleKey {
@@ -77,5 +149,5 @@ export function getRoleFromPathname(pathname: string): DashboardRoleKey {
 export function getPageTitleFromPathname(pathname: string): string {
   const role = getRoleFromPathname(pathname)
   const match = ROLE_NAV_ITEMS[role].find((item) => item.url === pathname)
-  return match?.title ?? ROLE_META[role].label
+  return match?.title ?? EXTRA_PAGE_TITLES[pathname] ?? ROLE_META[role].label
 }

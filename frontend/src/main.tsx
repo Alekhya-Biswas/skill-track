@@ -10,7 +10,7 @@ import './index.css'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <TooltipProvider>
+      <TooltipProvider delay={250}>
         <App />
         <Toaster />
       </TooltipProvider>

@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppLayout } from '@/layouts/AppLayout'
@@ -31,9 +32,10 @@ const AdminCourseProvidersPage = lazy(
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<div className="min-h-svh bg-background" />}>
-        <Routes>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <Suspense fallback={<div className="min-h-svh bg-background" />}>
+          <Routes>
           <Route element={<PublicLayout />}>
             <Route path={ROUTES.public.home} element={<LandingPage />} />
             <Route path={ROUTES.public.login} element={<LoginPage />} />
@@ -98,6 +100,7 @@ export function App() {
         </Routes>
       </Suspense>
     </BrowserRouter>
+  </MotionConfig>
   )
 }
 

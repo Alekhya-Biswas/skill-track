@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {
-  RiArrowLeftRightLine,
+  RiAdminLine,
   RiBookMarkedLine,
   RiBookOpenLine,
   RiBriefcaseLine,
@@ -26,14 +26,45 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarSeparator,
+  useSidebar,
 } from '@/components/ui/sidebar'
+import { INITIAL_STUDENT_PROFILE } from '@/features/student/profile/student-profile-data'
 import {
   ROLE_META,
   ROLE_NAV_ITEMS,
   getRoleFromPathname,
+  type DashboardRoleKey,
   type NavIconName,
 } from '@/routes/navigation'
 import { ROUTES } from '@/routes/paths'
+
+const ROLE_SWITCH_ICONS: Record<DashboardRoleKey, React.ReactNode> = {
+  student: <RiGraduationCapLine />,
+  provider: <RiBuildingLine />,
+  admin: <RiAdminLine />,
+}
+
+const ROLE_ACCOUNTS: Record<
+  DashboardRoleKey,
+  { name: string; username: string; avatar: string }
+> = {
+  student: {
+    name: INITIAL_STUDENT_PROFILE.name,
+    username: '@amitendu',
+    avatar: '',
+  },
+  provider: {
+    name: 'Apex Cloud Academy',
+    username: '@apexcloud',
+    avatar: '',
+  },
+  admin: {
+    name: 'Skill-Track Admin',
+    username: '@admin',
+    avatar: '',
+  },
+}
 
 const NAV_ICONS: Record<NavIconName, React.ReactNode> = {
   dashboard: <RiDashboardLine />,
@@ -48,8 +79,12 @@ const NAV_ICONS: Record<NavIconName, React.ReactNode> = {
   courseProviders: <RiBuildingLine />,
 }
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  collapsible: _ignoredCollapsible,
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
   const { pathname } = useLocation()
+  const { mode } = useSidebar()
   const activeRole = getRoleFromPathname(pathname)
   const roleMeta = ROLE_META[activeRole]
 
@@ -57,48 +92,50 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     title: item.title,
     url: item.url,
     icon: NAV_ICONS[item.icon],
+    subItems: item.subItems,
   }))
 
   const roleSwitchItems = (['student', 'provider', 'admin'] as const).map(
     (roleKey) => ({
       title: ROLE_META[roleKey].label,
       url: ROLE_META[roleKey].defaultRoute,
-      icon: <RiArrowLeftRightLine />,
+      icon: ROLE_SWITCH_ICONS[roleKey],
       isActive: activeRole === roleKey,
     }),
   )
 
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
+    <Sidebar
+      collapsible={mode === 'icon' ? 'icon' : 'offcanvas'}
+      {...props}
+    >
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
+              className="data-[slot=sidebar-menu-button]:p-1.5! group-data-[collapsible=icon]:justify-center"
+              tooltip="Skill-Track"
               render={<Link to={ROUTES.public.home} />}
             >
-              <RiBookMarkedLine className="size-5!" />
-              <span className="text-base font-semibold">Skill-Track</span>
+              <RiBookMarkedLine className="size-5! shrink-0" />
+              <span className="text-base font-semibold group-data-[collapsible=icon]:hidden">
+                Skill-Track
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         <NavMain label={roleMeta.label} items={navItems} />
+        <SidebarSeparator className="mt-auto hidden group-data-[collapsible=icon]:block" />
         <NavSecondary
           label="Switch View"
           items={roleSwitchItems}
-          className="mt-auto"
+          className="mt-auto group-data-[collapsible=icon]:mt-0"
         />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser
-          user={{
-            name: roleMeta.label,
-            email: `${activeRole}@skilltrack.local`,
-            avatar: '',
-          }}
-        />
+        <NavUser user={ROLE_ACCOUNTS[activeRole]} />
       </SidebarFooter>
     </Sidebar>
   )
