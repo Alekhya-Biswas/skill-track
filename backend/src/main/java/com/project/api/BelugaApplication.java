@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class BackendStApplication {
+public class BelugaApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(BackendStApplication.class, args);
+        SpringApplication.run(BelugaApplication.class, args);
     }
 
 }
