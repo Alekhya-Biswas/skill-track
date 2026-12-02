@@ -40,6 +40,8 @@ export function DatePicker({
   className,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
+  const [popoverContainer, setPopoverContainer] =
+    useState<HTMLDivElement | null>(null)
   const [today] = useState(() => new Date())
   const selectedDate = parseDateKey(value)
 
@@ -77,22 +79,25 @@ export function DatePicker({
         <span className="flex-1 truncate">{displayLabel}</span>
         <RiArrowDownSLine className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={selectedDate}
-          defaultMonth={selectedDate ?? today}
-          captionLayout="dropdown"
-          startMonth={new Date(fromYear, 0)}
-          endMonth={resolvedEndMonth}
-          disabled={disableFuture ? { after: today } : undefined}
-          onSelect={(date) => {
-            if (date) {
-              onChange(toDateKey(date))
-              setOpen(false)
-            }
-          }}
-        />
+      <PopoverContent className="w-auto p-0" align="start">
+        <div ref={setPopoverContainer}>
+          <Calendar
+            mode="single"
+            selected={selectedDate}
+            defaultMonth={selectedDate ?? today}
+            captionLayout="dropdown"
+            dropdownContainer={popoverContainer}
+            startMonth={new Date(fromYear, 0)}
+            endMonth={resolvedEndMonth}
+            disabled={disableFuture ? { after: today } : undefined}
+            onSelect={(date) => {
+              if (date) {
+                onChange(toDateKey(date))
+                setOpen(false)
+              }
+            }}
+          />
+        </div>
       </PopoverContent>
     </Popover>
   )

@@ -64,7 +64,7 @@ export function ProviderActivitySidebar({
 
   const panelContent = (
     <div className="flex size-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex flex-col gap-1 pb-2">
+      <div className="flex flex-col gap-1 pt-1 pb-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <RiCalendarEventLine className="size-5 shrink-0 text-sidebar-primary" />
@@ -170,14 +170,16 @@ export function ProviderActivitySidebar({
                         {item.timeAgo}
                       </span>
                       <ActionTooltip label="Dismiss alert" side="left">
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           onClick={() => dismissNotification(item.id)}
                           aria-label={`Dismiss ${item.title}`}
-                          className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="size-5 text-muted-foreground hover:text-foreground"
                         >
-                          <RiCloseLine className="size-3" />
-                        </button>
+                          <RiCloseLine />
+                        </Button>
                       </ActionTooltip>
                     </div>
                   </div>

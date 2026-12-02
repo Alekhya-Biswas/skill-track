@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { RiCloseLine } from '@remixicon/react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
 import { RightSidebarShell } from '@/components/shared/RightSidebarShell'
@@ -8,7 +8,6 @@ import { SidebarCalendarCard } from '@/components/shared/SidebarCalendarCard'
 import { Button } from '@/components/ui/button'
 import { buildStudentScheduleEvents } from '@/features/ai-assistant/ai-assistant-data'
 import { AiChatPanel } from '@/features/ai-assistant/AiChatPanel'
-import { getRoleFromPathname } from '@/routes/navigation'
 
 interface AiAssistantSidebarProps {
   open: boolean
@@ -25,9 +24,7 @@ export function AiAssistantSidebar({
   aiCanSeePage = true,
   onToggleAiCanSeePage,
 }: AiAssistantSidebarProps) {
-  const { pathname } = useLocation()
   const navigate = useNavigate()
-  const activeRole = getRoleFromPathname(pathname)
   const [today] = useState(() => new Date())
 
   const studentCalendarEvents = useMemo(
@@ -59,19 +56,17 @@ export function AiAssistantSidebar({
 
   const panelContent = (
     <div className="flex size-full flex-col gap-2 overflow-y-auto bg-sidebar text-sidebar-foreground">
-      {activeRole === 'student' ? (
-        <SidebarCalendarCard
-          collapsible
-          compact
-          storageKey="skilltrack-student-sidebar-calendar-open"
-          defaultOpen
-          title="Study Calendar"
-          events={studentCalendarEvents}
-          onNavigateEvent={handleNavigateRoute}
-          emptyDateText="No study sessions scheduled for this date."
-          headerEndSlot={mobileCloseButton}
-        />
-      ) : null}
+      <SidebarCalendarCard
+        collapsible
+        compact
+        storageKey="skilltrack-student-sidebar-calendar-open"
+        defaultOpen
+        title="Study Calendar"
+        events={studentCalendarEvents}
+        onNavigateEvent={handleNavigateRoute}
+        emptyDateText="No study sessions scheduled for this date."
+        headerEndSlot={mobileCloseButton}
+      />
 
       <AiChatPanel
         variant="sidebar"
@@ -82,9 +77,6 @@ export function AiAssistantSidebar({
             onOpenChange(false)
           }
         }}
-        sidebarHeaderEndSlot={
-          activeRole !== 'student' ? mobileCloseButton : null
-        }
       />
     </div>
   )
@@ -94,16 +86,8 @@ export function AiAssistantSidebar({
       open={open}
       isDesktop={isDesktop}
       onOpenChange={onOpenChange}
-      ariaLabel={
-        activeRole === 'student'
-          ? 'Student calendar and AI assistant sidebar'
-          : 'AI Assistant sidebar'
-      }
-      sheetTitle={
-        activeRole === 'student'
-          ? 'Calendar & Skill-Track AI'
-          : 'Skill-Track AI Assistant'
-      }
+      ariaLabel="Student calendar and AI assistant sidebar"
+      sheetTitle="Calendar & Skill-Track AI"
       sheetDescription="View upcoming study milestones and ask context-aware questions about courses, roles, skills, and workflows."
     >
       {panelContent}

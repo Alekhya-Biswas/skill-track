@@ -1,9 +1,22 @@
+import { INITIAL_PROVIDER_COURSES } from '@/features/provider/courses/provider-courses-data'
 import { INITIAL_STUDENT_PROFILE } from '@/features/student/profile/student-profile-data'
 import type { DashboardRoleKey } from '@/routes/navigation'
+import type {
+  CourseStatus,
+  EnlistedStudentStatus,
+  ProviderCourse,
+} from '@/types/provider'
 
 export type FeedbackAuthorRole = 'student' | 'provider'
 
-export type FeedbackTabValue = 'all' | 'students' | 'providers' | 'mine'
+export type FeedbackTabValue =
+  | 'all'
+  | 'students'
+  | 'providers'
+  | 'mine'
+  | 'pending'
+  | 'reviews'
+  | 'sent'
 
 export type FeedbackCategory =
   | 'Platform & UI'
@@ -32,6 +45,24 @@ export interface FeedbackEntry {
   status: FeedbackStatus
   upvotes: number
   upvotedByRoles: FeedbackAuthorRole[]
+  adminNote?: string
+  reviewedAt?: string
+}
+
+export interface ProviderCourseReviewItem {
+  id: string
+  courseId: string
+  courseName: string
+  courseStatus: CourseStatus
+  studentId: string
+  studentName: string
+  studentRole: string
+  progressPercent: number
+  studentStatus: EnlistedStudentStatus
+  enrolledAt: string
+  rating: number
+  comment: string
+  providerReply?: string
 }
 
 export const FEEDBACK_CATEGORIES: ReadonlyArray<FeedbackCategory> = [
@@ -43,6 +74,13 @@ export const FEEDBACK_CATEGORIES: ReadonlyArray<FeedbackCategory> = [
   'Bug Report',
 ]
 
+export const FEEDBACK_STATUS_OPTIONS: ReadonlyArray<FeedbackStatus> = [
+  'Submitted',
+  'Under Review',
+  'Planned',
+  'Resolved',
+]
+
 export const FEEDBACK_RATING_LABELS: Record<number, string> = {
   1: 'Needs Work',
   2: 'Fair',
@@ -52,6 +90,8 @@ export const FEEDBACK_RATING_LABELS: Record<number, string> = {
 }
 
 const FEEDBACK_STORAGE_KEY = 'skilltrack-shared-feedback-items-v1'
+const PROVIDER_REVIEW_REPLIES_KEY =
+  'skilltrack-provider-course-review-replies-v1'
 
 export function getActiveFeedbackAuthor(role: DashboardRoleKey): {
   authorRole: FeedbackAuthorRole
@@ -95,6 +135,8 @@ export const INITIAL_FEEDBACK_ITEMS: FeedbackEntry[] = [
     status: 'Resolved',
     upvotes: 14,
     upvotedByRoles: ['provider'],
+    adminNote: 'Marked resolved after ATS role keyword improvements shipped.',
+    reviewedAt: '2026-12-01',
   },
   {
     id: 'fb-2',
@@ -125,6 +167,8 @@ export const INITIAL_FEEDBACK_ITEMS: FeedbackEntry[] = [
     status: 'Planned',
     upvotes: 19,
     upvotedByRoles: ['student', 'provider'],
+    adminNote: 'Scheduled for upcoming notification digest milestone.',
+    reviewedAt: '2026-11-30',
   },
   {
     id: 'fb-4',
@@ -137,7 +181,7 @@ export const INITIAL_FEEDBACK_ITEMS: FeedbackEntry[] = [
     message:
       'We love having the monthly schedule calendar and urgent kick/certificate alerts on the right rail. A weekly cohort summary alert would help faculty plan live labs.',
     createdAt: '2026-11-28',
-    status: 'Planned',
+    status: 'Submitted',
     upvotes: 9,
     upvotedByRoles: [],
   },
@@ -155,6 +199,8 @@ export const INITIAL_FEEDBACK_ITEMS: FeedbackEntry[] = [
     status: 'Resolved',
     upvotes: 16,
     upvotedByRoles: ['student'],
+    adminNote: 'Confirmed with moderation team and student support audit.',
+    reviewedAt: '2026-11-26',
   },
 ]
 
@@ -178,4 +224,58 @@ export function saveFeedbackItems(items: FeedbackEntry[]): void {
   } catch {
     // Ignore storage access errors
   }
+}
+
+export function loadProviderReviewReplies(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(PROVIDER_REVIEW_REPLIES_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object') return {}
+    return parsed as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+export function saveProviderReviewReplies(
+  replies: Record<string, string>,
+): void {
+  try {
+    localStorage.setItem(PROVIDER_REVIEW_REPLIES_KEY, JSON.stringify(replies))
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+/**
+ * Extracts student ratings and comments strictly for a provider's own courses.
+ */
+export function buildProviderCourseReviews(
+  courses: ProviderCourse[] = INITIAL_PROVIDER_COURSES,
+  repliesByReviewId: Record<string, string> = {},
+): ProviderCourseReviewItem[] {
+  const reviews: ProviderCourseReviewItem[] = []
+  for (const course of courses) {
+    for (const student of course.students) {
+      if (student.rating === null && !student.comment.trim()) continue
+      const reviewId = `${course.id}:${student.id}`
+      reviews.push({
+        id: reviewId,
+        courseId: course.id,
+        courseName: course.name,
+        courseStatus: course.status,
+        studentId: student.profile.id,
+        studentName: student.profile.name,
+        studentRole: student.profile.currentRole,
+        progressPercent: student.progressPercent,
+        studentStatus: student.status,
+        enrolledAt: student.enrolledAt,
+        rating: student.rating ?? 0,
+        comment: student.comment,
+        providerReply: repliesByReviewId[reviewId],
+      })
+    }
+  }
+  return reviews.sort((a, b) => b.enrolledAt.localeCompare(a.enrolledAt))
 }

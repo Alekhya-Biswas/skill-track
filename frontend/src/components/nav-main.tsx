@@ -40,10 +40,23 @@ export function NavMain({
 }) {
   const { pathname, search } = useLocation()
   const { isMobile, setOpenMobile, state } = useSidebar()
-  const [openMenuUrl, setOpenMenuUrl] = useState<string | null>(null)
+  const [menuState, setMenuState] = useState<{
+    route: string
+    openUrl: string | null
+  }>(() => ({
+    route: pathname,
+    openUrl: pathname,
+  }))
+
+  const activeOpenMenuUrl =
+    menuState.route === pathname ? menuState.openUrl : pathname
+  const activeTabParam = new URLSearchParams(search).get('tab')
 
   const toggleMenu = (url: string) => {
-    setOpenMenuUrl((current) => (current === url ? null : url))
+    setMenuState({
+      route: pathname,
+      openUrl: activeOpenMenuUrl === url ? null : url,
+    })
   }
 
   return (
@@ -54,8 +67,7 @@ export function NavMain({
           {items.map((item) => {
             const isParentActive = pathname === item.url
             const hasSubItems = Boolean(item.subItems && item.subItems.length > 0)
-            const isOpen = hasSubItems && openMenuUrl === item.url
-            const currentFullPath = `${pathname}${search}`
+            const isOpen = hasSubItems && activeOpenMenuUrl === item.url
 
             return (
               <SidebarMenuItem key={item.url}>
@@ -73,7 +85,10 @@ export function NavMain({
                       toggleMenu(item.url)
                       return
                     }
-                    setOpenMenuUrl(null)
+                    setMenuState({
+                      route: item.url,
+                      openUrl: item.url,
+                    })
                     if (isMobile) {
                       setOpenMobile(false)
                     }
@@ -116,10 +131,13 @@ export function NavMain({
                         >
                           <SidebarMenuSub>
                             {item.subItems?.map((subItem, index) => {
+                              const subTabParam = subItem.url.includes('?tab=')
+                                ? subItem.url.split('?tab=')[1]
+                                : null
                               const isSubActive =
                                 isParentActive &&
-                                (currentFullPath === subItem.url ||
-                                  (!search && index === 0))
+                                (subTabParam === activeTabParam ||
+                                  (!activeTabParam && index === 0))
 
                               return (
                                 <SidebarMenuSubItem key={subItem.url}>

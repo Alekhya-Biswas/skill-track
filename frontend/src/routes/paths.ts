@@ -21,9 +21,11 @@ export const ROUTES = {
 		feedback: "/provider/feedback",
 	},
 	admin: {
+		dashboard: "/admin/dashboard",
 		pendingReview: "/admin/pending-review",
 		kicked: "/admin/kicked",
 		students: "/admin/students",
 		courseProviders: "/admin/course-providers",
+		feedback: "/admin/feedback",
 	},
 } as const;

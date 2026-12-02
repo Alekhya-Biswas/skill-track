@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import {
   RiBuildingLine,
+  RiChat3Line,
   RiDeleteBinLine,
   RiGraduationCapLine,
   RiSearchLine,
@@ -32,8 +33,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
 import {
   FEEDBACK_CATEGORIES,
+  FEEDBACK_STATUS_OPTIONS,
   isFeedbackOwnedByRole,
   type FeedbackAuthorRole,
   type FeedbackCategory,
@@ -42,6 +45,7 @@ import {
   type FeedbackTabValue,
 } from '@/features/feedback/feedback-data'
 import { getInitials } from '@/lib/utils'
+import type { DashboardRoleKey } from '@/routes/navigation'
 
 type SortOption = 'recent' | 'helpful' | 'rating'
 
@@ -56,43 +60,70 @@ const STATUS_BADGE_VARIANTS: Record<
 }
 
 interface FeedbackFeedSectionProps {
+  roleKey: DashboardRoleKey
   items: FeedbackEntry[]
   activeTab: FeedbackTabValue
   activeRole: FeedbackAuthorRole
   authorName: string
+  ownOnly?: boolean
   onToggleUpvote: (id: string) => void
   onDeleteItem: (id: string) => void
+  onUpdateStatus?: (id: string, status: FeedbackStatus) => void
+  onSaveAdminNote?: (id: string, note: string) => void
 }
 
 export function FeedbackFeedSection({
+  roleKey,
   items,
   activeTab,
   activeRole,
   authorName,
+  ownOnly = false,
   onToggleUpvote,
   onDeleteItem,
+  onUpdateStatus,
+  onSaveAdminNote,
 }: FeedbackFeedSectionProps) {
+  const isAdmin = roleKey === 'admin'
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
   const [sortBy, setSortBy] = useState<SortOption>('recent')
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
+  const [noteDraft, setNoteDraft] = useState('')
 
   const visibleItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
 
     const filtered = items.filter((item) => {
-      if (activeTab === 'students' && item.authorRole !== 'student') {
+      if (ownOnly && !isFeedbackOwnedByRole(item, activeRole, authorName)) {
         return false
       }
-      if (activeTab === 'providers' && item.authorRole !== 'provider') {
-        return false
-      }
-      if (
-        activeTab === 'mine' &&
-        !isFeedbackOwnedByRole(item, activeRole, authorName)
-      ) {
-        return false
+      if (!ownOnly) {
+        if (activeTab === 'students' && item.authorRole !== 'student') {
+          return false
+        }
+        if (activeTab === 'providers' && item.authorRole !== 'provider') {
+          return false
+        }
+        if (
+          activeTab === 'mine' &&
+          !isFeedbackOwnedByRole(item, activeRole, authorName)
+        ) {
+          return false
+        }
+        if (
+          activeTab === 'pending' &&
+          item.status !== 'Submitted' &&
+          item.status !== 'Under Review'
+        ) {
+          return false
+        }
       }
       if (categoryFilter !== 'all' && item.category !== categoryFilter) {
+        return false
+      }
+      if (isAdmin && statusFilter !== 'all' && item.status !== statusFilter) {
         return false
       }
       if (!query) return true
@@ -118,16 +149,37 @@ export function FeedbackFeedSection({
     activeTab,
     authorName,
     categoryFilter,
+    isAdmin,
     items,
+    ownOnly,
     searchQuery,
     sortBy,
+    statusFilter,
   ])
 
-  const tabHeadingMap: Record<FeedbackTabValue, string> = {
-    all: 'All Student & Provider Feedback',
-    students: 'Student Feedback',
-    providers: 'Course Provider Feedback',
-    mine: 'Your Submitted Feedback',
+  const heading = ownOnly
+    ? 'Your Submissions to Admin'
+    : activeTab === 'students'
+      ? 'Student Feedback'
+      : activeTab === 'providers'
+        ? 'Course Provider Feedback'
+        : activeTab === 'mine'
+          ? 'Your Submitted Feedback'
+          : activeTab === 'pending'
+            ? 'Feedback Needing Review'
+            : isAdmin
+              ? 'All Feedback Submissions'
+              : 'All Student & Provider Feedback'
+
+  const startNoteEdit = (item: FeedbackEntry) => {
+    setEditingNoteId(item.id)
+    setNoteDraft(item.adminNote ?? '')
+  }
+
+  const commitNoteEdit = (id: string) => {
+    onSaveAdminNote?.(id, noteDraft.trim())
+    setEditingNoteId(null)
+    setNoteDraft('')
   }
 
   return (
@@ -135,7 +187,7 @@ export function FeedbackFeedSection({
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle>{tabHeadingMap[activeTab]}</CardTitle>
+            <CardTitle>{heading}</CardTitle>
             <CardDescription>
               {visibleItems.length}{' '}
               {visibleItems.length === 1 ? 'submission' : 'submissions'} shown
@@ -143,14 +195,35 @@ export function FeedbackFeedSection({
           </div>
         </div>
 
-        <TabsList className="w-full overflow-x-auto lg:hidden">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="students">Students</TabsTrigger>
-          <TabsTrigger value="providers">Providers</TabsTrigger>
-          <TabsTrigger value="mine">Mine</TabsTrigger>
-        </TabsList>
+        {roleKey === 'student' ? (
+          <TabsList className="w-full overflow-x-auto lg:hidden">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="students">Students</TabsTrigger>
+            <TabsTrigger value="providers">Providers</TabsTrigger>
+            <TabsTrigger value="mine">Mine</TabsTrigger>
+          </TabsList>
+        ) : roleKey === 'provider' ? (
+          <TabsList className="w-full overflow-x-auto lg:hidden">
+            <TabsTrigger value="reviews">Course Reviews</TabsTrigger>
+            <TabsTrigger value="sent">Feedback to Admin</TabsTrigger>
+          </TabsList>
+        ) : (
+          <TabsList className="w-full overflow-x-auto lg:hidden">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="students">Students</TabsTrigger>
+            <TabsTrigger value="providers">Providers</TabsTrigger>
+            <TabsTrigger value="pending">Needs Review</TabsTrigger>
+          </TabsList>
+        )}
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_170px_140px]">
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-2',
+            isAdmin
+              ? 'sm:grid-cols-[1fr_160px_150px_140px]'
+              : 'sm:grid-cols-[1fr_170px_140px]',
+          )}
+        >
           <div className="relative">
             <RiSearchLine className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -182,6 +255,27 @@ export function FeedbackFeedSection({
             </SelectContent>
           </Select>
 
+          {isAdmin ? (
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => {
+                if (value) setStatusFilter(value)
+              }}
+            >
+              <SelectTrigger aria-label="Filter by status" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {FEEDBACK_STATUS_OPTIONS.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+
           <Select
             value={sortBy}
             onValueChange={(value) => {
@@ -205,14 +299,19 @@ export function FeedbackFeedSection({
           <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed p-8 text-center">
             <p className="text-sm font-medium">No matching feedback found</p>
             <p className="text-xs text-muted-foreground">
-              Try adjusting your filters or submit new feedback using the form.
+              {ownOnly
+                ? 'Submit feedback on the left to send suggestions directly to platform admins.'
+                : 'Try adjusting your filters or submit new feedback.'}
             </p>
           </div>
         ) : (
           <AnimatePresence mode="popLayout">
             {visibleItems.map((item) => {
-              const isOwn = isFeedbackOwnedByRole(item, activeRole, authorName)
+              const isOwn =
+                !isAdmin &&
+                isFeedbackOwnedByRole(item, activeRole, authorName)
               const hasUpvoted = item.upvotedByRoles.includes(activeRole)
+              const isEditingNote = editingNoteId === item.id
 
               return (
                 <InteractiveCardFrame
@@ -264,12 +363,38 @@ export function FeedbackFeedSection({
                         <RiStarFill className="size-3 text-amber-500" />
                         {item.rating.toFixed(1)}
                       </span>
-                      <Badge
-                        variant={STATUS_BADGE_VARIANTS[item.status]}
-                        className="text-[10px]"
-                      >
-                        {item.status}
-                      </Badge>
+                      {isAdmin && onUpdateStatus ? (
+                        <Select
+                          value={item.status}
+                          onValueChange={(value) => {
+                            if (value) {
+                              onUpdateStatus(item.id, value as FeedbackStatus)
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            aria-label={`Review status for ${item.subject}`}
+                            className="h-6.5 w-32 text-[11px]"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FEEDBACK_STATUS_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Badge
+                          variant={STATUS_BADGE_VARIANTS[item.status]}
+                          className="text-[10px]"
+                        >
+                          {item.status}
+                        </Badge>
+                      )}
                     </div>
                   </div>
 
@@ -282,46 +407,119 @@ export function FeedbackFeedSection({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 border-t pt-2.5">
-                    <ActionTooltip
-                      label={
-                        hasUpvoted ? 'Remove helpful vote' : 'Mark as helpful'
-                      }
-                    >
-                      <Button
-                        type="button"
-                        variant={hasUpvoted ? 'secondary' : 'outline'}
-                        size="xs"
-                        aria-pressed={hasUpvoted}
-                        onClick={() => onToggleUpvote(item.id)}
-                        className={cn(
-                          'gap-1.5 tabular-nums',
-                          hasUpvoted && 'border-primary/40 text-primary',
-                        )}
-                      >
-                        {hasUpvoted ? (
-                          <RiThumbUpFill className="size-3.5" />
-                        ) : (
-                          <RiThumbUpLine className="size-3.5" />
-                        )}
-                        <span>Helpful ({item.upvotes})</span>
-                      </Button>
-                    </ActionTooltip>
+                  {item.adminNote && !isEditingNote ? (
+                    <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">
+                          Admin Review Note
+                        </span>
+                        {item.reviewedAt ? (
+                          <span className="text-[10px] text-muted-foreground">
+                            Reviewed {item.reviewedAt}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-muted-foreground">
+                        {item.adminNote}
+                      </p>
+                    </div>
+                  ) : null}
 
-                    {isOwn ? (
-                      <ActionTooltip label="Withdraw your feedback">
+                  {isAdmin && isEditingNote ? (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        commitNoteEdit(item.id)
+                      }}
+                      className="flex flex-col gap-2 rounded-md border bg-muted/20 p-2.5"
+                    >
+                      <Textarea
+                        rows={2}
+                        value={noteDraft}
+                        onChange={(event) => setNoteDraft(event.target.value)}
+                        placeholder="Add moderation review note or action update..."
+                        aria-label="Admin review note"
+                        className="min-h-14 text-xs"
+                      />
+                      <div className="flex items-center justify-end gap-1.5">
                         <Button
                           type="button"
                           variant="ghost"
                           size="xs"
-                          onClick={() => onDeleteItem(item.id)}
-                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => setEditingNoteId(null)}
                         >
-                          <RiDeleteBinLine className="size-3.5" />
-                          <span>Remove</span>
+                          Cancel
+                        </Button>
+                        <Button type="submit" size="xs">
+                          Save Review Note
+                        </Button>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-2 border-t pt-2.5">
+                    {isAdmin ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                        <RiThumbUpLine className="size-3.5" />
+                        <span>{item.upvotes} helpful votes</span>
+                      </span>
+                    ) : (
+                      <ActionTooltip
+                        label={
+                          hasUpvoted ? 'Remove helpful vote' : 'Mark as helpful'
+                        }
+                      >
+                        <Button
+                          type="button"
+                          variant={hasUpvoted ? 'secondary' : 'outline'}
+                          size="xs"
+                          aria-pressed={hasUpvoted}
+                          onClick={() => onToggleUpvote(item.id)}
+                          className={cn(
+                            'gap-1.5 tabular-nums',
+                            hasUpvoted && 'border-primary/40 text-primary',
+                          )}
+                        >
+                          {hasUpvoted ? (
+                            <RiThumbUpFill className="size-3.5" />
+                          ) : (
+                            <RiThumbUpLine className="size-3.5" />
+                          )}
+                          <span>Helpful ({item.upvotes})</span>
                         </Button>
                       </ActionTooltip>
-                    ) : null}
+                    )}
+
+                    <div className="flex items-center gap-1.5">
+                      {isAdmin && onSaveAdminNote ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => startNoteEdit(item)}
+                        >
+                          <RiChat3Line className="size-3.5" />
+                          <span>
+                            {item.adminNote ? 'Edit Note' : 'Add Review Note'}
+                          </span>
+                        </Button>
+                      ) : null}
+
+                      {isOwn ? (
+                        <ActionTooltip label="Withdraw your feedback">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onDeleteItem(item.id)}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <RiDeleteBinLine className="size-3.5" />
+                            <span>Remove</span>
+                          </Button>
+                        </ActionTooltip>
+                      ) : null}
+                    </div>
                   </div>
                 </InteractiveCardFrame>
               )

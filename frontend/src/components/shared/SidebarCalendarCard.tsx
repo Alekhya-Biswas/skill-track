@@ -189,13 +189,15 @@ export function SidebarCalendarCard({
               {selectedDateLabel}
             </span>
             {!isViewingCurrentMonth || selectedDateKey !== todayKey ? (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={jumpToToday}
-                className="rounded px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-muted"
+                className="h-5 px-1.5 text-[10px] font-medium text-primary hover:text-primary"
               >
                 Today
-              </button>
+              </Button>
             ) : null}
           </div>
           <span className="text-muted-foreground">
@@ -216,15 +218,16 @@ export function SidebarCalendarCard({
             )}
           >
             {selectedEvents.map((evt) => (
-              <button
+              <Button
                 key={evt.id}
                 type="button"
+                variant="outline"
                 onClick={() => {
                   if (evt.route && onNavigateEvent) {
                     onNavigateEvent(evt.route)
                   }
                 }}
-                className="flex flex-col gap-0.5 rounded-md border bg-muted/30 px-2 py-1.5 text-left transition-colors hover:bg-muted/60"
+                className="h-auto w-full flex-col items-stretch justify-start gap-0.5 rounded-md bg-muted/30 px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-muted/60"
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <span className="truncate text-[11px] font-medium text-foreground">
@@ -237,7 +240,7 @@ export function SidebarCalendarCard({
                 <span className="text-[10px] text-muted-foreground">
                   {evt.timeLabel} · {evt.category}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
