@@ -27,13 +27,46 @@ import { RiSideBarLine } from "@remixicon/react"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
+const SIDEBAR_MODE_STORAGE_KEY = "skilltrack-sidebar-mode"
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
+export type SidebarMode = "expanded" | "icon" | "hidden"
+
+const SIDEBAR_MODE_CYCLE: ReadonlyArray<SidebarMode> = [
+  "expanded",
+  "icon",
+  "hidden",
+]
+
+function readStoredSidebarMode(fallback: SidebarMode): SidebarMode {
+  if (typeof window === "undefined") return fallback
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_MODE_STORAGE_KEY)
+    if (raw === "expanded" || raw === "icon" || raw === "hidden") {
+      return raw
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return fallback
+}
+
+function writeStoredSidebarMode(mode: SidebarMode) {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(SIDEBAR_MODE_STORAGE_KEY, mode)
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
+  mode: SidebarMode
+  setMode: (mode: SidebarMode | ((prev: SidebarMode) => SidebarMode)) => void
   open: boolean
   setOpen: (open: boolean) => void
   openMobile: boolean
@@ -55,6 +88,9 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  defaultMode,
+  mode: modeProp,
+  onModeChange: setModeProp,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -63,35 +99,62 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
+  defaultMode?: SidebarMode
+  mode?: SidebarMode
+  onModeChange?: (mode: SidebarMode) => void
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
 
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen)
-  const open = openProp ?? _open
+  const initialModeFallback: SidebarMode =
+    defaultMode ?? (defaultOpen ? "expanded" : "hidden")
+  const [_mode, _setMode] = React.useState<SidebarMode>(() =>
+    readStoredSidebarMode(initialModeFallback)
+  )
+
+  const mode: SidebarMode =
+    modeProp ??
+    (openProp !== undefined ? (openProp ? "expanded" : "hidden") : _mode)
+  const open = mode === "expanded"
+
+  const setMode = React.useCallback(
+    (value: SidebarMode | ((prev: SidebarMode) => SidebarMode)) => {
+      const nextMode = typeof value === "function" ? value(mode) : value
+      if (setModeProp) {
+        setModeProp(nextMode)
+      } else {
+        _setMode(nextMode)
+      }
+      if (setOpenProp) {
+        setOpenProp(nextMode === "expanded")
+      }
+
+      writeStoredSidebarMode(nextMode)
+      document.cookie = `${SIDEBAR_COOKIE_NAME}=${nextMode === "expanded"}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+    },
+    [mode, setModeProp, setOpenProp]
+  )
+
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value
-      if (setOpenProp) {
-        setOpenProp(openState)
-      } else {
-        _setOpen(openState)
-      }
-
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+      setMode(openState ? "expanded" : "hidden")
     },
-    [setOpenProp, open]
+    [open, setMode]
   )
 
-  // Helper to toggle the sidebar.
+  // Cycles desktop sidebar mode: expanded -> icon -> hidden -> expanded.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
-  }, [isMobile, setOpen, setOpenMobile])
+    if (isMobile) {
+      return setOpenMobile((current) => !current)
+    }
+    return setMode((current) => {
+      const idx = SIDEBAR_MODE_CYCLE.indexOf(current)
+      return SIDEBAR_MODE_CYCLE[(idx + 1) % SIDEBAR_MODE_CYCLE.length]
+    })
+  }, [isMobile, setMode, setOpenMobile])
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -116,6 +179,8 @@ function SidebarProvider({
   const contextValue = React.useMemo<SidebarContextProps>(
     () => ({
       state,
+      mode,
+      setMode,
       open,
       setOpen,
       isMobile,
@@ -123,7 +188,17 @@ function SidebarProvider({
       setOpenMobile,
       toggleSidebar,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [
+      state,
+      mode,
+      setMode,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+    ]
   )
 
   return (
@@ -207,7 +282,7 @@ function Sidebar({
 
   return (
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className="group peer hidden shrink-0 text-sidebar-foreground md:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
@@ -218,7 +293,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -230,7 +305,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -289,7 +364,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       onClick={toggleSidebar}
       title="Toggle Sidebar"
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
+        "absolute inset-y-0 z-20 hidden w-4 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
@@ -307,7 +382,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[collapsible=offcanvas]:ml-2",
         className
       )}
       {...props}
@@ -400,7 +475,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },

@@ -1,0 +1,212 @@
+import type { ComponentType } from 'react'
+import {
+  RiAwardLine,
+  RiBookOpenLine,
+  RiBriefcaseLine,
+  RiBuildingLine,
+  RiCheckLine,
+  RiFileCheckLine,
+  RiFilePdf2Line,
+  RiFolderLine,
+  RiGraduationCapLine,
+  RiMapPinLine,
+  RiPhoneLine,
+  RiSparklingLine,
+  RiUserLine,
+} from '@remixicon/react'
+
+import { ROUTES } from '@/routes/paths'
+
+export type PageTabIcon = ComponentType<{ className?: string }>
+
+export interface PageTabDefinition {
+  value: string
+  label: string
+  tooltip: string
+  icon: PageTabIcon
+}
+
+export interface PageTabsConfig {
+  id: string
+  defaultTab: string
+  wideSingleRow: boolean
+  tabs: ReadonlyArray<PageTabDefinition>
+}
+
+export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
+  [ROUTES.student.dashboard]: {
+    id: 'student-dashboard',
+    defaultTab: 'enrolled',
+    wideSingleRow: true,
+    tabs: [
+      {
+        value: 'enrolled',
+        label: 'Enrolled Courses',
+        tooltip: 'View active, finished, and kicked courses',
+        icon: RiBookOpenLine,
+      },
+      {
+        value: 'skills',
+        label: 'Skills',
+        tooltip: 'Track skill coverage and missing skills',
+        icon: RiSparklingLine,
+      },
+      {
+        value: 'roles',
+        label: 'Roles',
+        tooltip: 'Manage target career roles',
+        icon: RiBriefcaseLine,
+      },
+      {
+        value: 'certificates',
+        label: 'Certificates',
+        tooltip: 'Browse earned and external certificates',
+        icon: RiAwardLine,
+      },
+      {
+        value: 'projects',
+        label: 'Projects',
+        tooltip: 'Manage portfolio projects',
+        icon: RiFolderLine,
+      },
+      {
+        value: 'resumes',
+        label: 'Resumes',
+        tooltip: 'Upload and manage resumes',
+        icon: RiFilePdf2Line,
+      },
+    ],
+  },
+  [ROUTES.student.courses]: {
+    id: 'student-courses',
+    defaultTab: 'all',
+    wideSingleRow: false,
+    tabs: [
+      {
+        value: 'all',
+        label: 'All Courses',
+        tooltip: 'Browse the full course catalog',
+        icon: RiBookOpenLine,
+      },
+      {
+        value: 'recommended',
+        label: 'Recommendations',
+        tooltip: 'Courses tailored to your skill gaps',
+        icon: RiSparklingLine,
+      },
+      {
+        value: 'providers',
+        label: 'Course Providers',
+        tooltip: 'Explore verified training providers',
+        icon: RiBuildingLine,
+      },
+    ],
+  },
+  [ROUTES.student.allRoles]: {
+    id: 'student-all-roles',
+    defaultTab: 'all',
+    wideSingleRow: false,
+    tabs: [
+      {
+        value: 'all',
+        label: 'Browse Roles',
+        tooltip: 'Browse career roles by pay and experience',
+        icon: RiBriefcaseLine,
+      },
+      {
+        value: 'goals',
+        label: 'Goal Roles',
+        tooltip: 'Review selected goal roles',
+        icon: RiCheckLine,
+      },
+      {
+        value: 'skills',
+        label: 'Skills Matrix',
+        tooltip: 'Compare required skills across roles',
+        icon: RiSparklingLine,
+      },
+    ],
+  },
+  [ROUTES.student.helperAi]: {
+    id: 'student-helper-ai',
+    defaultTab: 'gap-check',
+    wideSingleRow: false,
+    tabs: [
+      {
+        value: 'gap-check',
+        label: 'Skill-Gap Check',
+        tooltip: 'Scan resumes against target career roles',
+        icon: RiSparklingLine,
+      },
+      {
+        value: 'suggestions',
+        label: 'Course Suggestions',
+        tooltip: 'View courses ranked by missing role skills',
+        icon: RiBookOpenLine,
+      },
+      {
+        value: 'ats-score',
+        label: 'ATS Score',
+        tooltip: 'Score resume keywords, structure, and impact against a job description',
+        icon: RiFileCheckLine,
+      },
+    ],
+  },
+  [ROUTES.student.profile]: {
+    id: 'student-profile',
+    defaultTab: 'personal',
+    wideSingleRow: true,
+    tabs: [
+      {
+        value: 'personal',
+        label: 'Personal',
+        tooltip: 'Personal identity and date of birth',
+        icon: RiUserLine,
+      },
+      {
+        value: 'education',
+        label: 'Education',
+        tooltip: 'Schools, degrees, and academic details',
+        icon: RiGraduationCapLine,
+      },
+      {
+        value: 'certifications',
+        label: 'Certifications',
+        tooltip: 'Course and external licenses or certificates',
+        icon: RiAwardLine,
+      },
+      {
+        value: 'employment',
+        label: 'Employment',
+        tooltip: 'Work status and current role',
+        icon: RiBriefcaseLine,
+      },
+      {
+        value: 'contact',
+        label: 'Phone Numbers',
+        tooltip: 'Primary and backup phone numbers',
+        icon: RiPhoneLine,
+      },
+      {
+        value: 'address',
+        label: 'Address',
+        tooltip: 'Residential address details',
+        icon: RiMapPinLine,
+      },
+    ],
+  },
+}
+
+export function getPageTabsForPathname(pathname: string): PageTabsConfig | null {
+  return PAGE_TABS_BY_PATH[pathname] ?? null
+}
+
+export function resolveActivePageTab(
+  config: PageTabsConfig,
+  rawTab: string | null,
+): string {
+  if (rawTab && config.tabs.some((tab) => tab.value === rawTab)) {
+    return rawTab
+  }
+  return config.defaultTab
+}
