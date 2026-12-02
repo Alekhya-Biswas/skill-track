@@ -8,7 +8,6 @@ import {
   FEEDBACK_STORE_UPDATED_EVENT,
   buildProviderCourseReviews,
   getActiveFeedbackAuthor,
-  isFeedbackOwnedByRole,
   loadFeedbackItems,
   loadProviderReviewReplies,
   saveFeedbackItems,
@@ -27,7 +26,6 @@ import {
   loadProviderCourses,
 } from '@/features/provider/provider-store'
 import { STUDENT_STORE_UPDATED_EVENT } from '@/features/student/student-store'
-import { useHeaderTabCounts } from '@/hooks/useHeaderTabCounts'
 import { toDateKey } from '@/lib/calendar'
 import { getRoleFromPathname, type DashboardRoleKey } from '@/routes/navigation'
 import type { ProviderCourse } from '@/types/provider'
@@ -105,38 +103,6 @@ export default function CommonFeedbackPage() {
         : [],
     [providerCourses, providerReplies, roleKey],
   )
-
-  const tabCounts = useMemo(() => {
-    if (roleKey === 'provider') {
-      return {
-        reviews: providerCourseReviews.length,
-        sent: items.filter((item) =>
-          isFeedbackOwnedByRole(item, 'provider', authorName),
-        ).length,
-      }
-    }
-    if (roleKey === 'admin') {
-      return {
-        all: items.length,
-        students: items.filter((item) => item.authorRole === 'student').length,
-        providers: items.filter((item) => item.authorRole === 'provider').length,
-        pending: items.filter(
-          (item) =>
-            item.status === 'Submitted' || item.status === 'Under Review',
-        ).length,
-      }
-    }
-    return {
-      all: items.length,
-      students: items.filter((item) => item.authorRole === 'student').length,
-      providers: items.filter((item) => item.authorRole === 'provider').length,
-      mine: items.filter((item) =>
-        isFeedbackOwnedByRole(item, authorRole, authorName),
-      ).length,
-    }
-  }, [authorName, authorRole, items, providerCourseReviews.length, roleKey])
-
-  useHeaderTabCounts(pathname, tabCounts, { tone: 'neutral' })
 
   const switchTab = (nextTab: FeedbackTabValue) => {
     setSearchParams({ tab: nextTab }, { replace: true })

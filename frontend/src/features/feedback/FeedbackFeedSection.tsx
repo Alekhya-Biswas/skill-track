@@ -207,16 +207,89 @@ export function FeedbackFeedSection({
     setNoteDraft('')
   }
 
+  const studentFeedbackCount = useMemo(
+    () => items.filter((item) => item.authorRole === 'student').length,
+    [items],
+  )
+  const providerFeedbackCount = useMemo(
+    () => items.filter((item) => item.authorRole === 'provider').length,
+    [items],
+  )
+  const pendingReviewCount = useMemo(
+    () =>
+      items.filter(
+        (item) => item.status === 'Submitted' || item.status === 'Under Review',
+      ).length,
+    [items],
+  )
+  const myFeedbackEntries = useMemo(
+    () =>
+      items.filter((item) =>
+        isFeedbackOwnedByRole(item, activeRole, authorName),
+      ),
+    [activeRole, authorName, items],
+  )
+  const myResolvedCount = useMemo(
+    () => myFeedbackEntries.filter((item) => item.status === 'Resolved').length,
+    [myFeedbackEntries],
+  )
+
   return (
     <Card>
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle>{heading}</CardTitle>
-            <CardDescription>
-              {visibleItems.length}{' '}
-              {visibleItems.length === 1 ? 'submission' : 'submissions'} shown
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>{heading}</CardTitle>
+              <Badge variant="secondary" className="tabular-nums">
+                {visibleItems.length} shown
+              </Badge>
+            </div>
+            <CardDescription className="mt-1">
+              {ownOnly
+                ? 'Track responses from platform admins on your submitted feedback.'
+                : 'Filter and review feedback across students and course providers.'}
             </CardDescription>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {ownOnly ? (
+              <>
+                <Badge variant="outline" className="tabular-nums">
+                  Submissions {myFeedbackEntries.length}
+                </Badge>
+                <Badge
+                  variant={myResolvedCount > 0 ? 'secondary' : 'outline'}
+                  className="tabular-nums"
+                >
+                  Resolved {myResolvedCount}
+                </Badge>
+              </>
+            ) : (
+              <>
+                <Badge variant="outline" className="tabular-nums">
+                  All {items.length}
+                </Badge>
+                <Badge variant="outline" className="tabular-nums">
+                  Students {studentFeedbackCount}
+                </Badge>
+                <Badge variant="outline" className="tabular-nums">
+                  Providers {providerFeedbackCount}
+                </Badge>
+                {isAdmin ? (
+                  <Badge
+                    variant={pendingReviewCount > 0 ? 'secondary' : 'outline'}
+                    className="tabular-nums"
+                  >
+                    Pending {pendingReviewCount}
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="tabular-nums">
+                    Mine {myFeedbackEntries.length}
+                  </Badge>
+                )}
+              </>
+            )}
           </div>
         </div>
 

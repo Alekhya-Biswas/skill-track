@@ -100,17 +100,38 @@ export function ProviderCourseReviewsSection({
     setReplyDraft('')
   }
 
+  const needsReplyCount = useMemo(
+    () => reviews.filter((item) => !item.providerReply?.trim()).length,
+    [reviews],
+  )
+
   return (
     <Card>
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle>Your Courses Reviews</CardTitle>
-            <CardDescription>
-              Showing {visibleReviews.length}{' '}
-              {visibleReviews.length === 1 ? 'review' : 'reviews'} across your{' '}
-              {courses.length} catalog courses only
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>Your Courses Reviews</CardTitle>
+              <Badge variant="secondary" className="tabular-nums">
+                {visibleReviews.length} shown
+              </Badge>
+            </div>
+            <CardDescription className="mt-1">
+              Student ratings and replies across your {courses.length} catalog
+              courses
             </CardDescription>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline" className="tabular-nums">
+              Total {reviews.length}
+            </Badge>
+            <Badge
+              variant={needsReplyCount > 0 ? 'secondary' : 'outline'}
+              className="tabular-nums"
+            >
+              Needs Reply {needsReplyCount}
+            </Badge>
           </div>
         </div>
 
