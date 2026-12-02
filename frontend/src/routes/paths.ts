@@ -12,6 +12,7 @@ export const ROUTES = {
 		allRoles: "/student/roles",
 	},
 	provider: {
+		dashboard: "/provider/dashboard",
 		courses: "/provider/courses",
 		trainers: "/provider/trainers",
 		allRoles: "/provider/roles",

@@ -29,7 +29,6 @@ export interface PageTabDefinition {
 export interface PageTabsConfig {
   id: string
   defaultTab: string
-  wideSingleRow: boolean
   tabs: ReadonlyArray<PageTabDefinition>
 }
 
@@ -37,7 +36,6 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
   [ROUTES.student.dashboard]: {
     id: 'student-dashboard',
     defaultTab: 'enrolled',
-    wideSingleRow: true,
     tabs: [
       {
         value: 'enrolled',
@@ -80,7 +78,6 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
   [ROUTES.student.courses]: {
     id: 'student-courses',
     defaultTab: 'all',
-    wideSingleRow: false,
     tabs: [
       {
         value: 'all',
@@ -105,7 +102,6 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
   [ROUTES.student.allRoles]: {
     id: 'student-all-roles',
     defaultTab: 'all',
-    wideSingleRow: false,
     tabs: [
       {
         value: 'all',
@@ -130,7 +126,6 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
   [ROUTES.student.helperAi]: {
     id: 'student-helper-ai',
     defaultTab: 'gap-check',
-    wideSingleRow: false,
     tabs: [
       {
         value: 'gap-check',
@@ -155,7 +150,6 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
   [ROUTES.student.profile]: {
     id: 'student-profile',
     defaultTab: 'personal',
-    wideSingleRow: true,
     tabs: [
       {
         value: 'personal',
@@ -191,6 +185,30 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
         value: 'address',
         label: 'Address',
         tooltip: 'Residential address details',
+        icon: RiMapPinLine,
+      },
+    ],
+  },
+  [ROUTES.provider.profile]: {
+    id: 'provider-profile',
+    defaultTab: 'organization',
+    tabs: [
+      {
+        value: 'organization',
+        label: 'Organization',
+        tooltip: 'Organization name, owner, provider type, and website URL',
+        icon: RiBuildingLine,
+      },
+      {
+        value: 'contact',
+        label: 'Phone Numbers',
+        tooltip: 'Primary and secondary phone numbers',
+        icon: RiPhoneLine,
+      },
+      {
+        value: 'address',
+        label: 'Address',
+        tooltip: 'Registered address details',
         icon: RiMapPinLine,
       },
     ],

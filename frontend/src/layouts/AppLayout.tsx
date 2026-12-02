@@ -15,7 +15,9 @@ import { DashboardSkeleton } from '@/components/shared/DashboardSkeleton'
 import { SiteHeader } from '@/components/site-header'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AiAssistantSidebar } from '@/features/ai-assistant/AiAssistantSidebar'
+import { ProviderActivitySidebar } from '@/features/provider/sidebar/ProviderActivitySidebar'
 import { FAST_TRANSITION } from '@/lib/motion'
+import { getRoleFromPathname } from '@/routes/navigation'
 
 interface LayoutProps {
   children?: ReactNode
@@ -59,6 +61,7 @@ function getDesktopServerSnapshot() {
 
 export function AppLayout({ children }: LayoutProps) {
   const { pathname } = useLocation()
+  const activeRole = getRoleFromPathname(pathname)
   const isDesktop = useSyncExternalStore(
     subscribeDesktopMedia,
     getDesktopSnapshot,
@@ -133,11 +136,19 @@ export function AppLayout({ children }: LayoutProps) {
           </div>
         </HeaderTabsProvider>
       </SidebarInset>
-      <AiAssistantSidebar
-        open={aiOpen}
-        isDesktop={isDesktop}
-        onOpenChange={setAiOpen}
-      />
+      {activeRole === 'provider' ? (
+        <ProviderActivitySidebar
+          open={aiOpen}
+          isDesktop={isDesktop}
+          onOpenChange={setAiOpen}
+        />
+      ) : (
+        <AiAssistantSidebar
+          open={aiOpen}
+          isDesktop={isDesktop}
+          onOpenChange={setAiOpen}
+        />
+      )}
     </SidebarProvider>
   )
 }

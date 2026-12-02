@@ -16,6 +16,9 @@ const StudentDashboardPage = lazy(() => import('@/pages/student/DashboardPage'))
 const StudentProfilePage = lazy(() => import('@/pages/student/ProfilePage'))
 const StudentAllRolesPage = lazy(() => import('@/pages/student/AllRolesPage'))
 
+const ProviderDashboardPage = lazy(
+  () => import('@/pages/provider/DashboardPage'),
+)
 const ProviderCoursesPage = lazy(() => import('@/pages/provider/CoursesPage'))
 const ProviderTrainersPage = lazy(() => import('@/pages/provider/TrainersPage'))
 const ProviderAllRolesPage = lazy(() => import('@/pages/provider/AllRolesPage'))
@@ -64,6 +67,10 @@ export function App() {
               element={<StudentAllRolesPage />}
             />
 
+            <Route
+              path={ROUTES.provider.dashboard}
+              element={<ProviderDashboardPage />}
+            />
             <Route
               path={ROUTES.provider.courses}
               element={<ProviderCoursesPage />}

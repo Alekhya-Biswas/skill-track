@@ -80,11 +80,6 @@ export function getSuggestedPromptsForContext(
   if (role === 'provider') {
     return [
       {
-        id: 'provider-completion',
-        label: 'Improve course completion',
-        prompt: 'Tips to raise completion rates and student ratings.',
-      },
-      {
         id: 'provider-launch',
         label: 'Pre-publish course checklist',
         prompt: 'What should be ready before publishing a new course?',
@@ -93,6 +88,11 @@ export function getSuggestedPromptsForContext(
         id: 'provider-kicks',
         label: 'Handle student kick appeals',
         prompt: 'Best practices for kick reasons and student rejoin requests.',
+      },
+      {
+        id: 'provider-trainers',
+        label: 'Onboard & assign trainers',
+        prompt: 'What information is required when adding a trainer?',
       },
     ]
   }
@@ -307,12 +307,70 @@ export function generateAssistantReply(
   }
 
   if (role === 'provider') {
+    if (
+      query.includes('role') ||
+      query.includes('lpa') ||
+      query.includes('pay') ||
+      query.includes('experience')
+    ) {
+      return {
+        content:
+          'Browse All Roles in the Provider menu to inspect available career roles, filter by pay (LPA) and experience needed, and spot which required skills your active courses already cover versus market gaps to target next.',
+        highlights: ['Pay (LPA) Filter', 'Experience Filter', 'Catalog Coverage'],
+        actions: [
+          { label: 'Explore All Roles', route: ROUTES.provider.allRoles },
+          { label: 'Add New Course', route: `${ROUTES.provider.courses}?create=1` },
+        ],
+      }
+    }
+
+    if (
+      query.includes('trainer') ||
+      query.includes('instructor') ||
+      query.includes('faculty')
+    ) {
+      return {
+        content:
+          'Add instructors from the Trainers directory with their full name, qualifications, primary phone, optional secondary phone, full address (including 6-digit pincode), and course assignments. You can update trainer details, reassign courses, or remove instructors anytime.',
+        highlights: ['Qualifications', 'Phones & Address', 'Course Assignment'],
+        actions: [
+          { label: 'Add Trainer', route: `${ROUTES.provider.trainers}?create=1` },
+          { label: 'View Trainers', route: ROUTES.provider.trainers },
+        ],
+      }
+    }
+
+    if (query.includes('publish') || query.includes('add') || query.includes('ready')) {
+      return {
+        content:
+          'Click the Add Course button on the Courses page to open the creation form. Include basic info (name, description, level, covered skills, duration in days), one certificate PDF, all required study material PDFs, and optional MP4 videos strictly under 200 MB each in playback order.',
+        highlights: ['Certificate PDF', 'Study Material PDFs', 'Ordered MP4 < 200 MB'],
+        actions: [
+          { label: 'Add New Course', route: `${ROUTES.provider.courses}?create=1` },
+          { label: 'View All Courses', route: ROUTES.provider.courses },
+        ],
+      }
+    }
+
+    if (query.includes('kick') || query.includes('appeal') || query.includes('student')) {
+      return {
+        content:
+          'Open any course under Courses to inspect enlisted students, read their comments, and review full student profiles. Clicking Kick beside a student opens the reason window where entering a clear audit reason enables the Kick confirmation action.',
+        highlights: ['Enlisted Students', 'Student Profile', 'Reason Required'],
+        actions: [
+          { label: 'Inspect Courses', route: ROUTES.provider.courses },
+        ],
+      }
+    }
+
     return {
       content: `Provider Assistant (currently on ${pageTitle}): Keep course modules concise with clear MP4 lessons under 200 MB, attach PDF reference guides, map each course cleanly to target career role skills, and log clear reasons before kicking any student.`,
       highlights: ['MP4 < 200 MB', 'PDF Materials', 'Role Skill Tagging'],
       actions: [
+        { label: 'Provider Dashboard', route: ROUTES.provider.dashboard },
         { label: 'Manage Courses', route: ROUTES.provider.courses },
         { label: 'View Trainers', route: ROUTES.provider.trainers },
+        { label: 'All Career Roles', route: ROUTES.provider.allRoles },
       ],
     }
   }
