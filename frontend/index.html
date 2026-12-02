@@ -1,33 +1,28 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>SkillTrack</title>
-        <script>
-            try {
-                var t = localStorage.getItem("skilltrack_theme");
-                var prefersDark =
-                    window.matchMedia &&
-                    window.matchMedia("(prefers-color-scheme: dark)").matches;
-                if (t === "dark" || (!t && prefersDark)) {
-                    document.documentElement.classList.add("dark", "bp6-dark");
-                    document.documentElement.style.colorScheme = "dark";
-                } else {
-                    document.documentElement.classList.remove(
-                        "dark",
-                        "bp6-dark",
-                    );
-                    document.documentElement.style.colorScheme = "light";
-                }
-            } catch {
-                // Ignore storage access errors during early theme bootstrap
-            }
-        </script>
-    </head>
-    <body>
-        <div id="root"></div>
-        <script type="module" src="/src/main.jsx"></script>
-    </body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skill-Track</title>
+    <script>
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('skilltrack-theme')
+          const prefersDark = window.matchMedia(
+            '(prefers-color-scheme: dark)',
+          ).matches
+          const isDark =
+            stored === 'dark' || (stored !== 'light' && prefersDark)
+          document.documentElement.classList.toggle('dark', isDark)
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+        } catch {
+          // Ignore storage restrictions
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

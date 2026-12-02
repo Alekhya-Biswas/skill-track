@@ -1,204 +1,135 @@
-@layer theme, base, blueprint, components, utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
 
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/preflight.css" layer(base);
-@import "normalize.css/normalize.css" layer(base);
-@import "@blueprintjs/core/lib/css/blueprint.css" layer(blueprint);
-@import "@blueprintjs/icons/lib/css/blueprint-icons.css" layer(blueprint);
-@import "@blueprintjs/select/lib/css/blueprint-select.css" layer(blueprint);
-@import "tailwindcss/utilities.css" layer(utilities);
+@custom-variant dark (&:is(.dark *));
 
-@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
 
-@theme {
-	--font-sans:
-		"Inter Variable", ui-sans-serif, system-ui, -apple-system,
-		BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+:root {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.147 0.004 49.25);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.147 0.004 49.25);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.147 0.004 49.25);
+    --primary: oklch(0.505 0.213 27.518);
+    --primary-foreground: oklch(0.971 0.013 17.38);
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.97 0.001 106.424);
+    --muted-foreground: oklch(0.553 0.013 58.071);
+    --accent: oklch(0.505 0.213 27.518);
+    --accent-foreground: oklch(0.971 0.013 17.38);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.923 0.003 48.717);
+    --input: oklch(0.923 0.003 48.717);
+    --ring: oklch(0.709 0.01 56.259);
+    --chart-1: oklch(0.869 0.005 56.366);
+    --chart-2: oklch(0.553 0.013 58.071);
+    --chart-3: oklch(0.444 0.011 73.639);
+    --chart-4: oklch(0.374 0.01 67.558);
+    --chart-5: oklch(0.268 0.007 34.298);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0.001 106.423);
+    --sidebar-foreground: oklch(0.147 0.004 49.25);
+    --sidebar-primary: oklch(0.577 0.245 27.325);
+    --sidebar-primary-foreground: oklch(0.971 0.013 17.38);
+    --sidebar-accent: oklch(0.97 0.001 106.424);
+    --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
+    --sidebar-border: oklch(0.923 0.003 48.717);
+    --sidebar-ring: oklch(0.709 0.01 56.259);
+}
+
+.dark {
+    color-scheme: dark;
+    --background: oklch(0.147 0.004 49.25);
+    --foreground: oklch(0.985 0.001 106.423);
+    --card: oklch(0.216 0.006 56.043);
+    --card-foreground: oklch(0.985 0.001 106.423);
+    --popover: oklch(0.216 0.006 56.043);
+    --popover-foreground: oklch(0.985 0.001 106.423);
+    --primary: oklch(0.444 0.177 26.899);
+    --primary-foreground: oklch(0.971 0.013 17.38);
+    --secondary: oklch(0.274 0.006 286.033);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.268 0.007 34.298);
+    --muted-foreground: oklch(0.709 0.01 56.259);
+    --accent: oklch(0.444 0.177 26.899);
+    --accent-foreground: oklch(0.971 0.013 17.38);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.553 0.013 58.071);
+    --chart-1: oklch(0.869 0.005 56.366);
+    --chart-2: oklch(0.553 0.013 58.071);
+    --chart-3: oklch(0.444 0.011 73.639);
+    --chart-4: oklch(0.374 0.01 67.558);
+    --chart-5: oklch(0.268 0.007 34.298);
+    --sidebar: oklch(0.216 0.006 56.043);
+    --sidebar-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-primary: oklch(0.637 0.237 25.331);
+    --sidebar-primary-foreground: oklch(0.971 0.013 17.38);
+    --sidebar-accent: oklch(0.268 0.007 34.298);
+    --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.553 0.013 58.071);
 }
 
 @layer base {
-	html {
-		overflow-y: scroll;
-	}
-
-	:root {
-		color-scheme: light;
-	}
-
-	:root.dark {
-		color-scheme: dark;
-	}
-
-	body {
-		position: relative;
-		margin: 0;
-		min-width: 320px;
-		min-height: 100vh;
-		font-family: var(--font-sans);
-		-webkit-font-smoothing: antialiased;
-		-moz-osx-font-smoothing: grayscale;
-		background-color: #f6f7f9;
-		color: #1c2127;
-	}
-
-	:root.dark body,
-	:root.bp6-dark body {
-		background-color: #1c2127;
-		color: #f6f7f9;
-	}
-}
-
-@layer components {
-	body,
-	.bp6-heading,
-	.bp6-ui-text,
-	.bp6-button,
-	.bp6-input,
-	.bp6-input-group,
-	.bp6-dialog,
-	.bp6-card,
-	.bp6-section,
-	.bp6-section-card,
-	.bp6-segmented-control,
-	.bp6-alert,
-	.bp6-entity-title,
-	.bp6-form-group,
-	.bp6-select,
-	.bp6-control-group,
-	.bp6-menu,
-	.bp6-tab,
-	.bp6-tag,
-	.bp6-toast,
-	.bp6-popover-content,
-	.bp6-control,
-	.bp6-navbar,
-	.bp6-html-table,
-	.bp6-callout,
-	.bp6-non-ideal-state {
-		font-family: var(--font-sans);
-	}
-
-	p {
-		margin: 0;
-	}
-
-	a,
-	a:hover,
-	.bp6-dark a,
-	.bp6-dark a:hover {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	table.bp6-html-table th,
-	table.bp6-html-table td {
-		vertical-align: middle;
-	}
-
-	/* Center Blueprint v6 icons cleanly across headings, controls, and inline labels */
-	.bp6-icon {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		vertical-align: middle;
-		line-height: 1;
-	}
-
-	.bp6-entity-title-icon-container {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex: none;
-		min-height: 18px;
-	}
-
-	.bp6-entity-title:has(h1) > .bp6-entity-title-icon-container {
-		height: 40px;
-	}
-
-	.bp6-entity-title:has(h2) > .bp6-entity-title-icon-container {
-		height: 32px;
-	}
-
-	.bp6-entity-title:has(h3) > .bp6-entity-title-icon-container {
-		height: 25px;
-	}
-
-	.bp6-entity-title:has(h4) > .bp6-entity-title-icon-container {
-		height: 21px;
-	}
-
-	.bp6-entity-title:has(h5) > .bp6-entity-title-icon-container {
-		height: 19px;
-	}
-
-	.bp6-entity-title:has(h6) > .bp6-entity-title-icon-container {
-		height: 16px;
-	}
-
-	.bp6-section-header {
-		flex-wrap: wrap;
-		height: auto;
-		min-height: 40px;
-		gap: 8px;
-	}
-
-	.bp6-section-header-left {
-		align-items: center;
-		min-width: 0;
-	}
-
-	.bp6-section-header-right {
-		flex-wrap: wrap;
-		max-width: 100%;
-	}
-
-	.bp6-tabs {
-		max-width: 100%;
-	}
-
-	.bp6-tab-list {
-		max-width: 100%;
-		overflow-x: auto;
-	}
-
-	svg.lucide {
-		flex-shrink: 0;
-	}
-
-	:is(a, span, p, label, div).inline-flex:not(.bp6-button):not(.bp6-tag):not(
-			.bp6-icon
-		)
-		> svg.lucide,
-	:is(h1, h2, h3, h4, h5).flex > svg.lucide {
-		transform: translateY(-0.5px);
-	}
-}
-
-@layer utilities {
-	*,
-	*::before,
-	*::after {
-		transition-duration: 0ms !important;
-		animation-duration: 0ms !important;
-	}
-}
-
-#root {
-	isolation: isolate;
-}
-
-/* Radial View Transition for theme toggling */
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation: none !important;
-	mix-blend-mode: normal;
-}
-
-::view-transition-old(root) {
-	z-index: 1;
-}
-
-::view-transition-new(root) {
-	z-index: 9999;
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground antialiased;
+    }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+    }
+  html {
+    @apply font-sans;
+    }
 }
