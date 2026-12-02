@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
+  RiEyeOffLine,
   RiLayoutRightLine,
+  RiSparkling2Line,
 } from '@remixicon/react'
 import { cn } from 'cn'
 import { motion } from 'framer-motion'
@@ -33,6 +35,10 @@ import type { HeaderTabCounts } from '@/context/HeaderTabsContext'
 interface SiteHeaderProps {
   aiOpen?: boolean
   onToggleAi?: () => void
+  showAiViewBadge?: boolean
+  aiCanSeePage?: boolean
+  aiThinking?: boolean
+  onToggleAiCanSeePage?: () => void
 }
 
 interface ScrollState {
@@ -239,7 +245,14 @@ function HeaderScrollableTabs({
   )
 }
 
-export function SiteHeader({ aiOpen = false, onToggleAi }: SiteHeaderProps) {
+export function SiteHeader({
+  aiOpen = false,
+  onToggleAi,
+  showAiViewBadge = false,
+  aiCanSeePage = true,
+  aiThinking = false,
+  onToggleAiCanSeePage,
+}: SiteHeaderProps) {
   const { pathname } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { isMobile, mode } = useSidebar()
@@ -301,6 +314,47 @@ export function SiteHeader({ aiOpen = false, onToggleAi }: SiteHeaderProps) {
         ) : null}
 
         <div className="ml-auto flex h-(--header-height) shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
+          {showAiViewBadge && onToggleAiCanSeePage ? (
+            <ActionTooltip
+              label={
+                aiCanSeePage
+                  ? 'AI sees this page while you remain in control. Click to pause.'
+                  : 'AI page view is paused. Click to let AI see this page.'
+              }
+              side="bottom"
+            >
+              <button
+                type="button"
+                aria-pressed={aiCanSeePage}
+                onClick={onToggleAiCanSeePage}
+                className={cn(
+                  'inline-flex h-6.5 items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium transition-colors',
+                  aiCanSeePage
+                    ? 'border-sky-500/35 bg-sky-500/10 text-foreground hover:bg-sky-500/15'
+                    : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                {aiCanSeePage ? (
+                  <RiSparkling2Line
+                    className={cn(
+                      'size-3 shrink-0 text-sky-500',
+                      aiThinking && 'animate-pulse',
+                    )}
+                  />
+                ) : (
+                  <RiEyeOffLine className="size-3 shrink-0" />
+                )}
+                <span className="hidden sm:inline">
+                  {aiCanSeePage
+                    ? aiThinking
+                      ? 'AI updating...'
+                      : 'AI sees page'
+                    : 'AI view off'}
+                </span>
+              </button>
+            </ActionTooltip>
+          ) : null}
+
           {onToggleAi ? (
             <ActionTooltip
               label={

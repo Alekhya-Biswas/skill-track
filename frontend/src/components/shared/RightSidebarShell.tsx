@@ -42,16 +42,16 @@ export function RightSidebarShell({
         <div
           className={cn(
             'relative h-svh bg-transparent transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]',
-            open ? 'w-(--sidebar-width)' : 'w-0',
+            open ? 'w-(--right-sidebar-width,var(--sidebar-width))' : 'w-0',
           )}
         />
         <div
           inert={!open}
           className={cn(
-            'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) p-2 transition-[right] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex',
+            'fixed inset-y-0 z-10 hidden h-svh w-(--right-sidebar-width,var(--sidebar-width)) p-2 transition-[right] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex',
             open
               ? 'right-0'
-              : 'pointer-events-none right-[calc(var(--sidebar-width)*-1)]',
+              : 'pointer-events-none right-[calc(var(--right-sidebar-width,var(--sidebar-width))*-1)]',
           )}
         >
           {children}
@@ -65,7 +65,7 @@ export function RightSidebarShell({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-(--sidebar-width)! max-w-none bg-sidebar p-2 text-sidebar-foreground"
+        className="w-(--right-sidebar-width,var(--sidebar-width))! max-w-[92vw] bg-sidebar p-2 text-sidebar-foreground sm:max-w-none"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>{sheetTitle}</SheetTitle>

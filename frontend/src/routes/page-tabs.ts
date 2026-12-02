@@ -4,7 +4,9 @@ import {
   RiBookOpenLine,
   RiBriefcaseLine,
   RiBuildingLine,
+  RiChat3Line,
   RiCheckLine,
+  RiFeedbackLine,
   RiFileCheckLine,
   RiFilePdf2Line,
   RiFolderLine,
@@ -30,6 +32,37 @@ export interface PageTabsConfig {
   id: string
   defaultTab: string
   tabs: ReadonlyArray<PageTabDefinition>
+}
+
+const COMMON_FEEDBACK_TABS: PageTabsConfig = {
+  id: 'common-feedback',
+  defaultTab: 'all',
+  tabs: [
+    {
+      value: 'all',
+      label: 'All Feedback',
+      tooltip: 'View platform feedback from students and course providers',
+      icon: RiFeedbackLine,
+    },
+    {
+      value: 'students',
+      label: 'Students',
+      tooltip: 'Filter feedback submitted by students',
+      icon: RiGraduationCapLine,
+    },
+    {
+      value: 'providers',
+      label: 'Providers',
+      tooltip: 'Filter feedback submitted by course providers',
+      icon: RiBuildingLine,
+    },
+    {
+      value: 'mine',
+      label: 'My Submissions',
+      tooltip: 'Feedback items submitted under your current role account',
+      icon: RiUserLine,
+    },
+  ],
 }
 
 export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
@@ -125,8 +158,14 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
   },
   [ROUTES.student.helperAi]: {
     id: 'student-helper-ai',
-    defaultTab: 'gap-check',
+    defaultTab: 'chat',
     tabs: [
+      {
+        value: 'chat',
+        label: 'AI Chat',
+        tooltip: 'Chat with Skill-Track AI across your profile and courses',
+        icon: RiChat3Line,
+      },
       {
         value: 'gap-check',
         label: 'Skill-Gap Check',
@@ -213,6 +252,8 @@ export const PAGE_TABS_BY_PATH: Record<string, PageTabsConfig> = {
       },
     ],
   },
+  [ROUTES.student.feedback]: COMMON_FEEDBACK_TABS,
+  [ROUTES.provider.feedback]: COMMON_FEEDBACK_TABS,
 }
 
 export function getPageTabsForPathname(pathname: string): PageTabsConfig | null {

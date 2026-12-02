@@ -46,13 +46,14 @@ const ANALYZE_DELAY_MS = 320
 
 function resolveHelperAiTab(rawTab: string | null): HelperAiTab {
   if (
+    rawTab === 'chat' ||
     rawTab === 'gap-check' ||
     rawTab === 'suggestions' ||
     rawTab === 'ats-score'
   ) {
     return rawTab
   }
-  return 'gap-check'
+  return 'chat'
 }
 
 export default function StudentHelperAiPage() {

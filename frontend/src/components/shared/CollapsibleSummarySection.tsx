@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
 import { Button } from '@/components/ui/button'
 import { FAST_TRANSITION } from '@/lib/motion'
+import { readStoredBoolean, writeStoredBoolean } from '@/lib/utils'
 
 interface CollapsibleSummarySectionProps {
   storageKey: string
@@ -14,25 +15,6 @@ interface CollapsibleSummarySectionProps {
   defaultOpen?: boolean
   className?: string
   children: ReactNode
-}
-
-function readStoredExpanded(key: string, fallback: boolean): boolean {
-  try {
-    const raw = localStorage.getItem(key)
-    if (raw === 'true') return true
-    if (raw === 'false') return false
-  } catch {
-    // Ignore storage access errors
-  }
-  return fallback
-}
-
-function writeStoredExpanded(key: string, open: boolean) {
-  try {
-    localStorage.setItem(key, String(open))
-  } catch {
-    // Ignore storage access errors
-  }
 }
 
 /**
@@ -47,13 +29,13 @@ export function CollapsibleSummarySection({
   children,
 }: CollapsibleSummarySectionProps) {
   const [open, setOpen] = useState<boolean>(() =>
-    readStoredExpanded(storageKey, defaultOpen),
+    readStoredBoolean(storageKey, defaultOpen),
   )
 
   const toggle = () => {
     setOpen((prev) => {
       const next = !prev
-      writeStoredExpanded(storageKey, next)
+      writeStoredBoolean(storageKey, next)
       return next
     })
   }

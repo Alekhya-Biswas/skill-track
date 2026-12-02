@@ -1,13 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import {
   RiAdminLine,
-  RiBookOpenLine,
+  RiArrowRightSLine,
   RiBuildingLine,
   RiComputerLine,
-  RiDashboardLine,
   RiEyeOffLine,
-  RiFileCheckLine,
-  RiForbidLine,
   RiGraduationCapLine,
   RiLayoutColumnLine,
   RiLogoutBoxLine,
@@ -15,8 +12,6 @@ import {
   RiMore2Line,
   RiSideBarLine,
   RiSunLine,
-  RiTimeLine,
-  RiUserLine,
 } from '@remixicon/react'
 import { cn } from 'cn'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -51,12 +46,6 @@ import { ROUTES } from '@/routes/paths'
 interface SegmentedOption<T extends string> {
   value: T
   label: string
-  icon: ReactNode
-}
-
-interface QuickLinkItem {
-  label: string
-  route: string
   icon: ReactNode
 }
 
@@ -105,61 +94,6 @@ const ROLE_SWITCH_OPTIONS: ReadonlyArray<SegmentedOption<DashboardRoleKey>> = [
     icon: <RiAdminLine className="size-3.5" />,
   },
 ]
-
-const ROLE_QUICK_LINKS: Record<DashboardRoleKey, ReadonlyArray<QuickLinkItem>> =
-  {
-    student: [
-      {
-        label: 'Profile',
-        route: ROUTES.student.profile,
-        icon: <RiUserLine />,
-      },
-      {
-        label: 'ATS Score Checker',
-        route: `${ROUTES.student.helperAi}?tab=ats-score`,
-        icon: <RiFileCheckLine />,
-      },
-      {
-        label: 'Dashboard',
-        route: ROUTES.student.dashboard,
-        icon: <RiDashboardLine />,
-      },
-    ],
-    provider: [
-      {
-        label: 'Provider Profile',
-        route: ROUTES.provider.profile,
-        icon: <RiUserLine />,
-      },
-      {
-        label: 'Dashboard',
-        route: ROUTES.provider.dashboard,
-        icon: <RiDashboardLine />,
-      },
-      {
-        label: 'Courses',
-        route: ROUTES.provider.courses,
-        icon: <RiBookOpenLine />,
-      },
-    ],
-    admin: [
-      {
-        label: 'Pending Review',
-        route: ROUTES.admin.pendingReview,
-        icon: <RiTimeLine />,
-      },
-      {
-        label: 'Course Providers',
-        route: ROUTES.admin.courseProviders,
-        icon: <RiBuildingLine />,
-      },
-      {
-        label: 'Kicked Accounts',
-        route: ROUTES.admin.kicked,
-        icon: <RiForbidLine />,
-      },
-    ],
-  }
 
 function MenuSegmentedRow<T extends string>({
   title,
@@ -224,7 +158,12 @@ export function NavUser({
 
   const role = getRoleFromPathname(pathname)
   const initials = getInitials(user.name, role.slice(0, 2).toUpperCase())
-  const quickLinks = ROLE_QUICK_LINKS[role]
+  const profileRoute =
+    role === 'student'
+      ? ROUTES.student.profile
+      : role === 'provider'
+        ? ROUTES.provider.profile
+        : null
 
   const navigateAndClose = (route: string) => {
     setMenuOpen(false)
@@ -233,6 +172,29 @@ export function NavUser({
     }
     navigate(route)
   }
+
+  const accountIdentity = (
+    <div className="flex w-full min-w-0 items-center gap-2 text-left text-sm">
+      <Avatar className="size-8 shrink-0">
+        <AvatarImage src={user.avatar} alt={user.name} />
+        <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+      </Avatar>
+      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{user.name}</span>
+        <span className="truncate text-xs text-muted-foreground">
+          {user.username}
+        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <span className="rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          {ROLE_META[role].label}
+        </span>
+        {profileRoute ? (
+          <RiArrowRightSLine className="size-4 text-muted-foreground" />
+        ) : null}
+      </div>
+    </div>
+  )
 
   return (
     <SidebarMenu>
@@ -259,30 +221,24 @@ export function NavUser({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-72"
-            side={isMobile ? 'top' : 'right'}
-            align={isMobile ? 'center' : 'end'}
+            side="top"
+            align={isMobile ? 'center' : 'start'}
             sideOffset={6}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1.5 py-1.5 text-left text-sm">
-                  <Avatar className="size-8">
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback className="rounded-lg">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.username}
-                    </span>
-                  </div>
-                  <span className="shrink-0 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    {ROLE_META[role].label}
-                  </span>
-                </div>
-              </DropdownMenuLabel>
+              {profileRoute ? (
+                <DropdownMenuItem
+                  className="cursor-pointer p-1.5"
+                  aria-label="Open profile"
+                  onClick={() => navigateAndClose(profileRoute)}
+                >
+                  {accountIdentity}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuLabel className="p-1.5 font-normal">
+                  {accountIdentity}
+                </DropdownMenuLabel>
+              )}
             </DropdownMenuGroup>
 
             <DropdownMenuSeparator />
@@ -314,20 +270,6 @@ export function NavUser({
                 navigateAndClose(ROLE_META[nextRole].defaultRoute)
               }}
             />
-
-            <DropdownMenuSeparator />
-
-            <DropdownMenuGroup>
-              {quickLinks.map((item) => (
-                <DropdownMenuItem
-                  key={item.route}
-                  onClick={() => navigateAndClose(item.route)}
-                >
-                  {item.icon}
-                  {item.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
 
             <DropdownMenuSeparator />
 
