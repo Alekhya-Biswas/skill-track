@@ -14,6 +14,10 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { HeaderTabsProvider } from '@/components/header-tabs-provider'
 import { DashboardSkeleton } from '@/components/shared/DashboardSkeleton'
 import { GeminiViewportOverlay } from '@/components/shared/GeminiViewportOverlay'
+import {
+  RouteProgressProvider,
+  RouteSuspenseFallback,
+} from '@/components/shared/RouteProgressBar'
 import { SiteHeader } from '@/components/site-header'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AdminActivitySidebar } from '@/features/admin/sidebar/AdminActivitySidebar'
@@ -167,7 +171,13 @@ function AppLayoutShell({ children }: LayoutProps) {
                 transition={FAST_TRANSITION}
                 className="flex flex-1 flex-col gap-4 py-4 md:gap-6 md:py-6"
               >
-                <Suspense fallback={<DashboardSkeleton />}>
+                <Suspense
+                  fallback={
+                    <RouteSuspenseFallback>
+                      <DashboardSkeleton />
+                    </RouteSuspenseFallback>
+                  }
+                >
                   {children ?? <Outlet />}
                 </Suspense>
               </motion.div>
@@ -202,8 +212,10 @@ function AppLayoutShell({ children }: LayoutProps) {
 
 export function AppLayout({ children }: LayoutProps) {
   return (
-    <AiChatProvider>
-      <AppLayoutShell>{children}</AppLayoutShell>
-    </AiChatProvider>
+    <RouteProgressProvider>
+      <AiChatProvider>
+        <AppLayoutShell>{children}</AppLayoutShell>
+      </AiChatProvider>
+    </RouteProgressProvider>
   )
 }

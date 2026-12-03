@@ -15,6 +15,10 @@
             stored === 'dark' || (stored !== 'light' && prefersDark)
           document.documentElement.classList.toggle('dark', isDark)
           document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+          const palette = localStorage.getItem('skilltrack-color-palette')
+          if (palette && palette !== 'red' && /^[a-z]+$/.test(palette)) {
+            document.documentElement.dataset.palette = palette
+          }
         } catch {
           // Ignore storage restrictions
         }

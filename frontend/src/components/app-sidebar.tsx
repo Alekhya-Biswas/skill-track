@@ -1,6 +1,5 @@
 import * as React from 'react'
 import {
-  RiAdminLine,
   RiBookMarkedLine,
   RiBookOpenLine,
   RiBriefcaseLine,
@@ -17,7 +16,6 @@ import {
 import { Link, useLocation } from 'react-router-dom'
 
 import { NavMain } from '@/components/nav-main'
-import { NavSecondary } from '@/components/nav-secondary'
 import { NavUser } from '@/components/nav-user'
 import {
   Sidebar,
@@ -27,7 +25,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar'
 import {
@@ -42,16 +39,9 @@ import {
   ROLE_META,
   ROLE_NAV_ITEMS,
   getRoleFromPathname,
-  type DashboardRoleKey,
   type NavIconName,
 } from '@/routes/navigation'
 import { ROUTES } from '@/routes/paths'
-
-const ROLE_SWITCH_ICONS: Record<DashboardRoleKey, React.ReactNode> = {
-  student: <RiGraduationCapLine />,
-  provider: <RiBuildingLine />,
-  admin: <RiAdminLine />,
-}
 
 const STATIC_ADMIN_ACCOUNT = {
   name: 'Skill-Track Admin',
@@ -115,15 +105,6 @@ export function AppSidebar({
     subItems: item.subItems,
   }))
 
-  const roleSwitchItems = (['student', 'provider', 'admin'] as const).map(
-    (roleKey) => ({
-      title: ROLE_META[roleKey].label,
-      url: ROLE_META[roleKey].defaultRoute,
-      icon: ROLE_SWITCH_ICONS[roleKey],
-      isActive: activeRole === roleKey,
-    }),
-  )
-
   return (
     <Sidebar
       collapsible={mode === 'icon' ? 'icon' : 'offcanvas'}
@@ -147,12 +128,6 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain label={roleMeta.label} items={navItems} />
-        <SidebarSeparator className="mt-auto hidden group-data-[collapsible=icon]:block" />
-        <NavSecondary
-          label="Switch View"
-          items={roleSwitchItems}
-          className="mt-auto group-data-[collapsible=icon]:mt-0"
-        />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={activeAccount} />
