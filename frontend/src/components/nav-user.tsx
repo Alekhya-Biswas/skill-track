@@ -3,6 +3,7 @@ import {
   RiAdminLine,
   RiArrowRightSLine,
   RiBuildingLine,
+  RiCheckLine,
   RiComputerLine,
   RiEyeOffLine,
   RiGraduationCapLine,
@@ -16,6 +17,7 @@ import {
 import { cn } from 'cn'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import { ActionTooltip } from '@/components/shared/ActionTooltip'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +36,13 @@ import {
   useSidebar,
   type SidebarMode,
 } from '@/components/ui/sidebar'
-import type { ThemePreference } from '@/context/theme-context'
+import {
+  DEFAULT_COLOR_PALETTE,
+  SHADCN_COLOR_PALETTES,
+  type ColorPaletteId,
+  type ColorPaletteOption,
+  type ThemePreference,
+} from '@/context/theme-context'
 import { useTheme } from '@/hooks/useTheme'
 import { getInitials } from '@/lib/utils'
 import {
@@ -144,6 +152,111 @@ function MenuSegmentedRow<T extends string>({
   )
 }
 
+const ACCENT_PALETTES = SHADCN_COLOR_PALETTES.filter(
+  (item) => item.group === 'accent',
+)
+const BASE_PALETTES = SHADCN_COLOR_PALETTES.filter(
+  (item) => item.group === 'base',
+)
+
+function PaletteSwatchGroup({
+  items,
+  activePalette,
+  onSelect,
+}: {
+  items: ReadonlyArray<ColorPaletteOption>
+  activePalette: ColorPaletteId
+  onSelect: (next: ColorPaletteId) => void
+}) {
+  return (
+    <div className="grid grid-cols-9 justify-items-center gap-1.5">
+      {items.map((item) => {
+        const active = item.id === activePalette
+        const label =
+          item.id === DEFAULT_COLOR_PALETTE
+            ? `${item.label} (Default)`
+            : item.label
+        return (
+          <ActionTooltip key={item.id} label={label} side="top">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Select ${label} color palette`}
+              aria-pressed={active}
+              onClick={() => onSelect(item.id)}
+              className={cn(
+                'size-5 rounded-full p-0 transition-transform hover:scale-110 hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-transparent',
+                active
+                  ? 'ring-2 ring-foreground ring-offset-2 ring-offset-popover'
+                  : 'ring-1 ring-white/15',
+              )}
+              style={{ backgroundColor: item.swatch }}
+            >
+              {active ? (
+                <RiCheckLine
+                  className={cn(
+                    'size-3',
+                    item.lightForeground ? 'text-stone-950' : 'text-white',
+                  )}
+                />
+              ) : null}
+            </Button>
+          </ActionTooltip>
+        )
+      })}
+    </div>
+  )
+}
+
+function MenuPalettePicker({
+  palette,
+  onSelect,
+}: {
+  palette: ColorPaletteId
+  onSelect: (next: ColorPaletteId) => void
+}) {
+  const currentOption =
+    SHADCN_COLOR_PALETTES.find((item) => item.id === palette) ??
+    SHADCN_COLOR_PALETTES[0]
+
+  return (
+    <div className="flex flex-col gap-1.5 px-1.5 py-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-muted-foreground">
+          Color palette
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full ring-1 ring-white/20"
+            style={{ backgroundColor: currentOption.swatch }}
+          />
+          <span>{currentOption.label}</span>
+        </span>
+      </div>
+
+      <div
+        role="group"
+        aria-label="Color palette"
+        className="flex flex-col gap-2 rounded-md bg-muted/60 p-2"
+      >
+        <PaletteSwatchGroup
+          items={ACCENT_PALETTES}
+          activePalette={palette}
+          onSelect={onSelect}
+        />
+        <div className="h-px bg-border/60" />
+        <PaletteSwatchGroup
+          items={BASE_PALETTES}
+          activePalette={palette}
+          onSelect={onSelect}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function NavUser({
   user,
 }: {
@@ -154,7 +267,7 @@ export function NavUser({
   }
 }) {
   const { isMobile, mode, setMode, setOpenMobile } = useSidebar()
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, palette, setPalette } = useTheme()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -252,6 +365,8 @@ export function NavUser({
               options={THEME_OPTIONS}
               onSelect={setTheme}
             />
+
+            <MenuPalettePicker palette={palette} onSelect={setPalette} />
 
             {!isMobile ? (
               <MenuSegmentedRow
