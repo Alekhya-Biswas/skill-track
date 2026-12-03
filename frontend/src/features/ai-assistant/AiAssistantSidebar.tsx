@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RiCloseLine } from '@remixicon/react'
 import { useNavigate } from 'react-router-dom'
 
@@ -8,6 +8,12 @@ import { SidebarCalendarCard } from '@/components/shared/SidebarCalendarCard'
 import { Button } from '@/components/ui/button'
 import { buildStudentScheduleEvents } from '@/features/ai-assistant/ai-assistant-data'
 import { AiChatPanel } from '@/features/ai-assistant/AiChatPanel'
+import {
+  STUDENT_STORE_UPDATED_EVENT,
+  loadStudentUpcomingItems,
+} from '@/features/student/student-store'
+import type { CalendarEvent } from '@/lib/calendar'
+import { ROUTES } from '@/routes/paths'
 
 interface AiAssistantSidebarProps {
   open: boolean
@@ -26,11 +32,30 @@ export function AiAssistantSidebar({
 }: AiAssistantSidebarProps) {
   const navigate = useNavigate()
   const [today] = useState(() => new Date())
+  const [upcomingItems, setUpcomingItems] = useState(loadStudentUpcomingItems)
 
-  const studentCalendarEvents = useMemo(
-    () => buildStudentScheduleEvents(today),
-    [today],
-  )
+  useEffect(() => {
+    const syncStore = () => setUpcomingItems(loadStudentUpcomingItems())
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
+    }
+  }, [])
+
+  const studentCalendarEvents = useMemo<CalendarEvent[]>(() => {
+    const baseEvents = buildStudentScheduleEvents(today)
+    const userEvents: CalendarEvent[] = upcomingItems
+      .filter((item) => !item.completed)
+      .map((item) => ({
+        id: item.id,
+        dateKey: item.dateKey,
+        title: item.title,
+        timeLabel: item.timeLabel,
+        category: item.kind,
+        route: item.route ?? `${ROUTES.student.dashboard}?tab=enrolled`,
+      }))
+    return [...baseEvents, ...userEvents]
+  }, [today, upcomingItems])
 
   const handleNavigateRoute = (route: string) => {
     navigate(route)
@@ -58,7 +83,6 @@ export function AiAssistantSidebar({
     <div className="flex size-full flex-col gap-2 overflow-y-auto bg-sidebar text-sidebar-foreground">
       <SidebarCalendarCard
         collapsible
-        compact
         storageKey="skilltrack-student-sidebar-calendar-open"
         defaultOpen
         title="Study Calendar"

@@ -1,8 +1,16 @@
 import { INITIAL_PROVIDER_COURSES } from '@/features/provider/courses/provider-courses-data'
 import { INITIAL_PROVIDER_PROFILE } from '@/features/provider/profile/provider-profile-data'
+import {
+  loadProviderCourses,
+  loadProviderProfile,
+} from '@/features/provider/provider-store'
 import { CATALOG_COURSES } from '@/features/student/courses/student-courses-data'
 import { INITIAL_ENROLLMENTS } from '@/features/student/dashboard/student-dashboard-data'
 import { INITIAL_STUDENT_PROFILE } from '@/features/student/profile/student-profile-data'
+import {
+  loadStudentEnrollments,
+  loadStudentProfile,
+} from '@/features/student/student-store'
 import { parseDateKey } from '@/lib/calendar'
 import type {
   AdminProviderCourseItem,
@@ -145,36 +153,208 @@ export const INITIAL_PENDING_REVIEW_DECISIONS: PendingReviewDecisionRecord[] = [
   },
 ]
 
-const apexRunningCount = INITIAL_PROVIDER_COURSES.filter(
-  (c) => c.status === 'AVAILABLE',
-).length
-const apexDiscontinuedCount = INITIAL_PROVIDER_COURSES.filter(
-  (c) => c.status === 'DISCONTINUED',
-).length
-const apexRated = INITIAL_PROVIDER_COURSES.filter((c) => c.avgRating > 0)
-const apexAvgRating =
-  apexRated.length > 0
-    ? Number(
-        (
-          apexRated.reduce((sum, c) => sum + c.avgRating, 0) / apexRated.length
-        ).toFixed(1),
-      )
-    : 0
-const apexEnlistedCount = INITIAL_PROVIDER_COURSES.reduce(
-  (sum, c) => sum + c.students.filter((s) => s.status === 'ENLISTED').length,
-  0,
-)
+export const EXTRA_PROVIDER_COURSES_BY_ID: Record<
+  string,
+  AdminProviderCourseItem[]
+> = {
+  'PRV-2026-0102': [
+    {
+      id: 'course-craft-kafka',
+      name: 'Event-Driven Architecture with Apache Kafka',
+      description:
+        'Build idempotent producers, consumer groups, dead-letter queues, and schema evolution workflows.',
+      level: 'Advanced',
+      durationDays: 30,
+      avgRating: 4.8,
+      status: 'AVAILABLE',
+      enlistedCount: 8,
+      skills: ['Kafka', 'Spring Boot', 'Microservices', 'System Design'],
+    },
+  ],
+  'PRV-2026-0103': [
+    {
+      id: 'course-nskill-networking',
+      name: 'Enterprise Cloud Networking & DNS Automation',
+      description:
+        'Design transit gateways, private endpoints, DNSSEC routing, and hybrid cloud firewall rules.',
+      level: 'Intermediate',
+      durationDays: 28,
+      avgRating: 4.7,
+      status: 'AVAILABLE',
+      enlistedCount: 14,
+      skills: ['AWS', 'Linux', 'Security', 'System Design'],
+    },
+    {
+      id: 'course-nskill-finops',
+      name: 'Cloud FinOps, Quotas & Cost Governance',
+      description:
+        'Track unit cloud cost, rightsize compute fleets, and establish automated billing anomaly alerts.',
+      level: 'Beginner',
+      durationDays: 18,
+      avgRating: 4.8,
+      status: 'AVAILABLE',
+      enlistedCount: 11,
+      skills: ['AWS', 'Terraform', 'Observability'],
+    },
+    {
+      id: 'course-nskill-legacy-ops',
+      name: 'Monolith Lift-and-Shift Server Operations',
+      description:
+        'Legacy VM migration handbook kept archived for students holding prior completion certificates.',
+      level: 'Intermediate',
+      durationDays: 20,
+      avgRating: 4.3,
+      status: 'DISCONTINUED',
+      enlistedCount: 6,
+      skills: ['Linux', 'Docker'],
+    },
+  ],
+  'PRV-2026-0104': [
+    {
+      id: 'course-secops-legacy-audit',
+      name: 'Perimeter Appliance & Legacy Firewall Hardening',
+      description:
+        'Discontinued legacy appliance track superseded by Zero-Trust API and container security tracks.',
+      level: 'Intermediate',
+      durationDays: 22,
+      avgRating: 4.4,
+      status: 'DISCONTINUED',
+      enlistedCount: 5,
+      skills: ['Security', 'Linux'],
+    },
+  ],
+}
+
+export function getCoursesForAdminProvider(
+  provider: AdminProviderRecord,
+): AdminProviderCourseItem[] {
+  if (provider.id === INITIAL_PROVIDER_PROFILE.id) {
+    return loadProviderCourses().map((course) => ({
+      id: course.id,
+      name: course.name,
+      description: course.description,
+      level: course.level,
+      durationDays: course.durationDays,
+      avgRating: course.avgRating,
+      status: course.status,
+      enlistedCount: course.students.filter((s) => s.status === 'ENLISTED')
+        .length,
+      skills: course.skills,
+    }))
+  }
+
+  const catalogCourses: AdminProviderCourseItem[] = CATALOG_COURSES.filter(
+    (course) =>
+      course.providerName.toLowerCase() === provider.name.trim().toLowerCase(),
+  ).map((course) => ({
+    id: course.id,
+    name: course.name,
+    description: course.description,
+    level: course.level,
+    durationDays: course.durationDays,
+    avgRating: course.avgRating,
+    status: course.status,
+    enlistedCount: course.enrolledCount,
+    skills: course.skills,
+  }))
+
+  const extras = EXTRA_PROVIDER_COURSES_BY_ID[provider.id] ?? []
+  return [...catalogCourses, ...extras]
+}
+
+export function summarizeProviderCourses(courses: AdminProviderCourseItem[]) {
+  const runningCoursesCount = courses.filter(
+    (c) => c.status === 'AVAILABLE',
+  ).length
+  const discontinuedCoursesCount = courses.filter(
+    (c) => c.status === 'DISCONTINUED',
+  ).length
+  const rated = courses.filter((c) => c.avgRating > 0)
+  const avgRating =
+    rated.length > 0
+      ? Number(
+          (
+            rated.reduce((sum, c) => sum + c.avgRating, 0) / rated.length
+          ).toFixed(1),
+        )
+      : 0
+  const enlistedStudentsCount = courses.reduce(
+    (sum, c) => sum + c.enlistedCount,
+    0,
+  )
+  return {
+    runningCoursesCount,
+    discontinuedCoursesCount,
+    avgRating,
+    enlistedStudentsCount,
+  }
+}
+
+function buildInitialAdminProviderBase(
+  profile: Omit<
+    AdminProviderRecord,
+    | 'runningCoursesCount'
+    | 'discontinuedCoursesCount'
+    | 'avgRating'
+    | 'enlistedStudentsCount'
+  >,
+): AdminProviderRecord {
+  const courses: AdminProviderCourseItem[] =
+    profile.id === INITIAL_PROVIDER_PROFILE.id
+      ? INITIAL_PROVIDER_COURSES.map((course) => ({
+          id: course.id,
+          name: course.name,
+          description: course.description,
+          level: course.level,
+          durationDays: course.durationDays,
+          avgRating: course.avgRating,
+          status: course.status,
+          enlistedCount: course.students.filter((s) => s.status === 'ENLISTED')
+            .length,
+          skills: course.skills,
+        }))
+      : [
+          ...CATALOG_COURSES.filter(
+            (course) =>
+              course.providerName.toLowerCase() ===
+              profile.name.trim().toLowerCase(),
+          ).map((course) => ({
+            id: course.id,
+            name: course.name,
+            description: course.description,
+            level: course.level,
+            durationDays: course.durationDays,
+            avgRating: course.avgRating,
+            status: course.status,
+            enlistedCount: course.enrolledCount,
+            skills: course.skills,
+          })),
+          ...(EXTRA_PROVIDER_COURSES_BY_ID[profile.id] ?? []),
+        ]
+  return {
+    ...profile,
+    ...summarizeProviderCourses(courses),
+  }
+}
+
+function buildAdminProviderBase(
+  profile: Omit<
+    AdminProviderRecord,
+    | 'runningCoursesCount'
+    | 'discontinuedCoursesCount'
+    | 'avgRating'
+    | 'enlistedStudentsCount'
+  >,
+): AdminProviderRecord {
+  return buildInitialAdminProviderBase(profile)
+}
 
 export const INITIAL_ADMIN_PROVIDERS: AdminProviderRecord[] = [
-  {
+  buildAdminProviderBase({
     ...INITIAL_PROVIDER_PROFILE,
-    runningCoursesCount: apexRunningCount,
-    discontinuedCoursesCount: apexDiscontinuedCount,
-    avgRating: apexAvgRating,
-    enlistedStudentsCount: apexEnlistedCount,
     joinedAt: '2026-05-12',
-  },
-  {
+  }),
+  buildAdminProviderBase({
     id: 'PRV-2026-0102',
     name: 'CraftCode Labs',
     ownerName: 'Niharika Sen',
@@ -189,13 +369,9 @@ export const INITIAL_ADMIN_PROVIDERS: AdminProviderRecord[] = [
       state: 'Maharashtra',
       pincode: '411001',
     },
-    runningCoursesCount: 3,
-    discontinuedCoursesCount: 0,
-    avgRating: 4.8,
-    enlistedStudentsCount: 24,
     joinedAt: '2026-06-03',
-  },
-  {
+  }),
+  buildAdminProviderBase({
     id: 'PRV-2026-0103',
     name: 'National Skill Cloud Institute',
     ownerName: 'Prof. Sanjay Tiwari',
@@ -210,13 +386,9 @@ export const INITIAL_ADMIN_PROVIDERS: AdminProviderRecord[] = [
       state: 'Delhi',
       pincode: '110078',
     },
-    runningCoursesCount: 4,
-    discontinuedCoursesCount: 1,
-    avgRating: 4.7,
-    enlistedStudentsCount: 42,
     joinedAt: '2026-04-18',
-  },
-  {
+  }),
+  buildAdminProviderBase({
     id: 'PRV-2026-0104',
     name: 'SecOps Guild',
     ownerName: 'Devendra Chauhan',
@@ -231,12 +403,25 @@ export const INITIAL_ADMIN_PROVIDERS: AdminProviderRecord[] = [
       state: 'Telangana',
       pincode: '500081',
     },
-    runningCoursesCount: 2,
-    discontinuedCoursesCount: 1,
-    avgRating: 4.6,
-    enlistedStudentsCount: 18,
     joinedAt: '2026-07-09',
-  },
+  }),
+  buildAdminProviderBase({
+    id: 'PRV-2026-0105',
+    name: 'DataForge Public Polytechnic',
+    ownerName: 'Dr. Kavitha Subramanian',
+    providerType: 'GOVERNMENT',
+    primaryPhone: '+91 44 2254 8100',
+    secondaryPhone: null,
+    websiteUrl: 'https://dataforge.gov.example.in',
+    address: {
+      addressLine: '19 Sardar Patel Road, Guindy',
+      city: 'Chennai',
+      district: 'Chennai',
+      state: 'Tamil Nadu',
+      pincode: '600025',
+    },
+    joinedAt: '2026-06-21',
+  }),
 ]
 
 export const INITIAL_ADMIN_STUDENTS: AdminStudentDetail[] = [
@@ -306,7 +491,7 @@ export const INITIAL_ADMIN_STUDENTS: AdminStudentDetail[] = [
       {
         id: 'enr-rk-2',
         courseId: 'course-cicd-tf',
-        courseName: 'Terraform Infrastructure & CI/CD Pipelines',
+        courseName: 'CI/CD Automation with Terraform & AWS',
         providerName: 'Apex Cloud Academy',
         status: 'COMPLETED',
         progressPercent: 100,
@@ -364,9 +549,9 @@ export const INITIAL_ADMIN_STUDENTS: AdminStudentDetail[] = [
     enrollments: [
       {
         id: 'enr-si-1',
-        courseId: 'course-spring-core',
-        courseName: 'Spring Boot 4 & Neon PostgreSQL',
-        providerName: 'Apex Cloud Academy',
+        courseId: 'course-spring-micro',
+        courseName: 'Spring Boot Microservices & System Design',
+        providerName: 'CraftCode Labs',
         status: 'IN_PROGRESS',
         progressPercent: 88,
         lastWatchedVideoId: 'vid-15',
@@ -506,19 +691,19 @@ export const INITIAL_KICKED_PROVIDERS: KickedProviderRecord[] = [
 export const INITIAL_KICKED_STUDENTS: KickedStudentRecord[] = [
   {
     studentId: 'STU-2026-0392',
-    name: 'Arjun Deshmukh',
+    name: 'Siddharth Deshmukh',
     removedAt: '2026-11-21',
     removedByAdminId: 'ADM-2026-0001',
     reason:
       'Multiple verified plagiarism flags on capstone lab submissions across cohorts.',
     studentSnapshot: {
       id: 'STU-2026-0392',
-      name: 'Arjun Deshmukh',
+      name: 'Siddharth Deshmukh',
       dateOfBirth: '2001-03-19',
       lastQualification: 'undergrad',
       educations: [
         {
-          id: 'edu-ad-1',
+          id: 'edu-sd-1',
           qualification: 'undergrad',
           institution: 'MIT World Peace University',
           fieldOfStudy: 'B.Tech in Electronics & Communication',
@@ -753,7 +938,25 @@ export function savePendingProviders(items: PendingProvider[]): void {
 }
 
 export function loadAdminProviders(): AdminProviderRecord[] {
-  return readStoredList(ADMIN_PROVIDERS_STORAGE_KEY, INITIAL_ADMIN_PROVIDERS)
+  const stored = readStoredList(
+    ADMIN_PROVIDERS_STORAGE_KEY,
+    INITIAL_ADMIN_PROVIDERS,
+  )
+  const liveProfile = loadProviderProfile()
+  return stored.map((provider) => {
+    if (provider.id !== INITIAL_PROVIDER_PROFILE.id) {
+      return provider
+    }
+    const merged: AdminProviderRecord = {
+      ...provider,
+      ...liveProfile,
+    }
+    const liveCourses = getCoursesForAdminProvider(merged)
+    return {
+      ...merged,
+      ...summarizeProviderCourses(liveCourses),
+    }
+  })
 }
 
 export function saveAdminProviders(items: AdminProviderRecord[]): void {
@@ -785,7 +988,21 @@ export function saveKickedProviders(items: KickedProviderRecord[]): void {
 }
 
 export function loadAdminStudents(): AdminStudentDetail[] {
-  return readStoredList(ADMIN_STUDENTS_STORAGE_KEY, INITIAL_ADMIN_STUDENTS)
+  const stored = readStoredList(
+    ADMIN_STUDENTS_STORAGE_KEY,
+    INITIAL_ADMIN_STUDENTS,
+  )
+  const liveProfile = loadStudentProfile()
+  const liveEnrollments = loadStudentEnrollments()
+  return stored.map((student) =>
+    student.id === INITIAL_STUDENT_PROFILE.id
+      ? {
+          ...student,
+          ...liveProfile,
+          enrollments: liveEnrollments,
+        }
+      : student,
+  )
 }
 
 export function saveAdminStudents(items: AdminStudentDetail[]): void {
@@ -798,110 +1015,4 @@ export function loadKickedStudents(): KickedStudentRecord[] {
 
 export function saveKickedStudents(items: KickedStudentRecord[]): void {
   writeStoredList(KICKED_STUDENTS_STORAGE_KEY, items)
-}
-
-const EXTRA_PROVIDER_COURSES_BY_ID: Record<string, AdminProviderCourseItem[]> = {
-  'PRV-2026-0102': [
-    {
-      id: 'course-craft-kafka',
-      name: 'Event-Driven Architecture with Apache Kafka',
-      description:
-        'Build idempotent producers, consumer groups, dead-letter queues, and schema evolution workflows.',
-      level: 'Advanced',
-      durationDays: 30,
-      avgRating: 4.8,
-      status: 'AVAILABLE',
-      enlistedCount: 8,
-      skills: ['Kafka', 'Spring Boot', 'Microservices', 'System Design'],
-    },
-  ],
-  'PRV-2026-0103': [
-    {
-      id: 'course-nskill-networking',
-      name: 'Enterprise Cloud Networking & DNS Automation',
-      description:
-        'Design transit gateways, private endpoints, DNSSEC routing, and hybrid cloud firewall rules.',
-      level: 'Intermediate',
-      durationDays: 28,
-      avgRating: 4.7,
-      status: 'AVAILABLE',
-      enlistedCount: 14,
-      skills: ['AWS', 'Linux', 'Security', 'System Design'],
-    },
-    {
-      id: 'course-nskill-finops',
-      name: 'Cloud FinOps, Quotas & Cost Governance',
-      description:
-        'Track unit cloud cost, rightsize compute fleets, and establish automated billing anomaly alerts.',
-      level: 'Beginner',
-      durationDays: 18,
-      avgRating: 4.8,
-      status: 'AVAILABLE',
-      enlistedCount: 11,
-      skills: ['AWS', 'Terraform', 'Observability'],
-    },
-    {
-      id: 'course-nskill-legacy-ops',
-      name: 'Monolith Lift-and-Shift Server Operations',
-      description:
-        'Legacy VM migration handbook kept archived for students holding prior completion certificates.',
-      level: 'Intermediate',
-      durationDays: 20,
-      avgRating: 4.3,
-      status: 'DISCONTINUED',
-      enlistedCount: 6,
-      skills: ['Linux', 'Docker'],
-    },
-  ],
-  'PRV-2026-0104': [
-    {
-      id: 'course-secops-legacy-audit',
-      name: 'Perimeter Appliance & Legacy Firewall Hardening',
-      description:
-        'Discontinued legacy appliance track superseded by Zero-Trust API and container security tracks.',
-      level: 'Intermediate',
-      durationDays: 22,
-      avgRating: 4.4,
-      status: 'DISCONTINUED',
-      enlistedCount: 5,
-      skills: ['Security', 'Linux'],
-    },
-  ],
-}
-
-export function getCoursesForAdminProvider(
-  provider: AdminProviderRecord,
-): AdminProviderCourseItem[] {
-  if (provider.id === INITIAL_PROVIDER_PROFILE.id) {
-    return INITIAL_PROVIDER_COURSES.map((course) => ({
-      id: course.id,
-      name: course.name,
-      description: course.description,
-      level: course.level,
-      durationDays: course.durationDays,
-      avgRating: course.avgRating,
-      status: course.status,
-      enlistedCount: course.students.filter((s) => s.status === 'ENLISTED')
-        .length,
-      skills: course.skills,
-    }))
-  }
-
-  const catalogCourses: AdminProviderCourseItem[] = CATALOG_COURSES.filter(
-    (course) =>
-      course.providerName.toLowerCase() === provider.name.trim().toLowerCase(),
-  ).map((course) => ({
-    id: course.id,
-    name: course.name,
-    description: course.description,
-    level: course.level,
-    durationDays: course.durationDays,
-    avgRating: course.avgRating,
-    status: course.status,
-    enlistedCount: course.enrolledCount,
-    skills: course.skills,
-  }))
-
-  const extras = EXTRA_PROVIDER_COURSES_BY_ID[provider.id] ?? []
-  return [...catalogCourses, ...extras]
 }

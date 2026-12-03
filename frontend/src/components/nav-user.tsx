@@ -17,6 +17,7 @@ import { cn } from 'cn'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -119,21 +120,23 @@ function MenuSegmentedRow<T extends string>({
         {options.map((option) => {
           const active = option.value === value
           return (
-            <button
+            <Button
               key={option.value}
               type="button"
+              variant="ghost"
+              size="xs"
               aria-pressed={active}
               onClick={() => onSelect(option.value)}
               className={cn(
-                'inline-flex h-7 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-sm border px-1.5 text-xs transition-colors',
+                'h-7 min-w-0 justify-center gap-1 rounded-sm border px-1.5 text-xs font-normal transition-colors hover:bg-transparent',
                 active
-                  ? 'border-input bg-input/40 font-medium text-foreground shadow-xs'
+                  ? 'border-input bg-input/40 font-medium text-foreground shadow-xs hover:bg-input/40'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
               {option.icon}
               <span>{option.label}</span>
-            </button>
+            </Button>
           )
         })}
       </div>

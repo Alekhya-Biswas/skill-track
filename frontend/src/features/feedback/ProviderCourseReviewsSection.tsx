@@ -28,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import type { ProviderCourseReviewItem } from '@/features/feedback/feedback-data'
 import { COURSE_STATUS_LABELS } from '@/features/provider/courses/provider-courses-data'
@@ -37,6 +36,12 @@ import { ROUTES } from '@/routes/paths'
 import type { ProviderCourse } from '@/types/provider'
 
 type ReviewSortOption = 'recent' | 'highest' | 'lowest'
+
+const REVIEW_SORT_LABELS: Record<ReviewSortOption, string> = {
+  recent: 'Most Recent',
+  highest: 'Highest Rated',
+  lowest: 'Lowest Rated',
+}
 
 interface ProviderCourseReviewsSectionProps {
   courses: ProviderCourse[]
@@ -54,6 +59,14 @@ export function ProviderCourseReviewsSection({
   const [sortBy, setSortBy] = useState<ReviewSortOption>('recent')
   const [replyingId, setReplyingId] = useState<string | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
+
+  const courseLabelMap = useMemo(() => {
+    const map: Record<string, string> = { all: 'All My Courses' }
+    for (const course of courses) {
+      map[course.id] = course.name
+    }
+    return map
+  }, [courses])
 
   const visibleReviews = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -87,24 +100,40 @@ export function ProviderCourseReviewsSection({
     setReplyDraft('')
   }
 
+  const needsReplyCount = useMemo(
+    () => reviews.filter((item) => !item.providerReply?.trim()).length,
+    [reviews],
+  )
+
   return (
     <Card>
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle>Your Courses Reviews</CardTitle>
-            <CardDescription>
-              Showing {visibleReviews.length}{' '}
-              {visibleReviews.length === 1 ? 'review' : 'reviews'} across your{' '}
-              {courses.length} catalog courses only
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>Your Courses Reviews</CardTitle>
+              <Badge variant="secondary" className="tabular-nums">
+                {visibleReviews.length} shown
+              </Badge>
+            </div>
+            <CardDescription className="mt-1">
+              Student ratings and replies across your {courses.length} catalog
+              courses
             </CardDescription>
           </div>
-        </div>
 
-        <TabsList className="w-full overflow-x-auto lg:hidden">
-          <TabsTrigger value="reviews">Course Reviews</TabsTrigger>
-          <TabsTrigger value="sent">Feedback to Admin</TabsTrigger>
-        </TabsList>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline" className="tabular-nums">
+              Total {reviews.length}
+            </Badge>
+            <Badge
+              variant={needsReplyCount > 0 ? 'secondary' : 'outline'}
+              className="tabular-nums"
+            >
+              Needs Reply {needsReplyCount}
+            </Badge>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_220px_150px]">
           <div className="relative">
@@ -126,7 +155,11 @@ export function ProviderCourseReviewsSection({
             }}
           >
             <SelectTrigger aria-label="Filter by course" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: string | null) =>
+                  courseLabelMap[value ?? 'all'] ?? 'All My Courses'
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All My Courses</SelectItem>
@@ -145,7 +178,12 @@ export function ProviderCourseReviewsSection({
             }}
           >
             <SelectTrigger aria-label="Sort course reviews" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: string | null) =>
+                  REVIEW_SORT_LABELS[(value as ReviewSortOption) ?? 'recent'] ??
+                  REVIEW_SORT_LABELS.recent
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">Most Recent</SelectItem>

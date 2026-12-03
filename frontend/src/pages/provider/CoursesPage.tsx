@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RiArrowLeftLine } from '@remixicon/react'
 import { motion } from 'framer-motion'
 import { useSearchParams } from 'react-router-dom'
@@ -10,7 +10,11 @@ import type { CourseInfoPatch } from '@/features/provider/courses/ProviderCourse
 import { ProviderCourseDetailView } from '@/features/provider/courses/ProviderCourseDetailView'
 import { ProviderCourseListSection } from '@/features/provider/courses/ProviderCourseListSection'
 import { ProviderCoursesSummaryCards } from '@/features/provider/courses/ProviderCoursesSummaryCards'
-import { INITIAL_PROVIDER_COURSES } from '@/features/provider/courses/provider-courses-data'
+import {
+  PROVIDER_STORE_UPDATED_EVENT,
+  loadProviderCourses,
+  saveProviderCourses,
+} from '@/features/provider/provider-store'
 import { FAST_TRANSITION } from '@/lib/motion'
 import type {
   CourseMaterial,
@@ -23,14 +27,32 @@ export default function ProviderCoursesPage() {
   const isCreatingCourse = searchParams.get('create') === '1'
   const selectedCourseId = searchParams.get('course')
 
-  const [courses, setCourses] = useState<ProviderCourse[]>(
-    INITIAL_PROVIDER_COURSES,
-  )
+  const [courses, setCourses] = useState<ProviderCourse[]>(loadProviderCourses)
+
+  useEffect(() => {
+    const syncStore = () => {
+      setCourses(loadProviderCourses())
+    }
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    }
+  }, [])
 
   const selectedCourse = useMemo(
     () => courses.find((course) => course.id === selectedCourseId) ?? null,
     [courses, selectedCourseId],
   )
+
+  const commitCourses = (
+    updater: (prev: ProviderCourse[]) => ProviderCourse[],
+  ) => {
+    setCourses((prev) => {
+      const next = updater(prev)
+      saveProviderCourses(next)
+      return next
+    })
+  }
 
   const showAllCourses = () => {
     setSearchParams({}, { replace: true })
@@ -48,13 +70,13 @@ export default function ProviderCoursesPage() {
     courseId: string,
     updater: (course: ProviderCourse) => ProviderCourse,
   ) => {
-    setCourses((prev) =>
+    commitCourses((prev) =>
       prev.map((course) => (course.id === courseId ? updater(course) : course)),
     )
   }
 
   const handleCreateCourse = (created: ProviderCourse) => {
-    setCourses((prev) => [created, ...prev])
+    commitCourses((prev) => [created, ...prev])
     toast.success(`Published "${created.name}".`)
     showCourseDetail(created.id)
   }
@@ -66,7 +88,7 @@ export default function ProviderCoursesPage() {
 
   const handleDeleteCourse = (courseId: string) => {
     const target = courses.find((course) => course.id === courseId)
-    setCourses((prev) => prev.filter((course) => course.id !== courseId))
+    commitCourses((prev) => prev.filter((course) => course.id !== courseId))
     toast.success(`Deleted "${target?.name ?? 'course'}".`)
     showAllCourses()
   }

@@ -1,11 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RiArrowLeftLine } from '@remixicon/react'
 import { motion } from 'framer-motion'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { INITIAL_PROVIDER_COURSES } from '@/features/provider/courses/provider-courses-data'
+import {
+  PROVIDER_STORE_UPDATED_EVENT,
+  loadProviderCourses,
+  loadProviderTrainers,
+  saveProviderTrainers,
+} from '@/features/provider/provider-store'
 import { ProviderTrainersListSection } from '@/features/provider/trainers/ProviderTrainersListSection'
 import { ProviderTrainersSummaryCards } from '@/features/provider/trainers/ProviderTrainersSummaryCards'
 import {
@@ -13,21 +18,38 @@ import {
   TrainerDetailDialog,
 } from '@/features/provider/trainers/TrainerDialogs'
 import { TrainerFormView } from '@/features/provider/trainers/TrainerFormView'
-import {
-  INITIAL_PROVIDER_TRAINERS,
-  generateTrainerId,
-} from '@/features/provider/trainers/provider-trainers-data'
+import { generateTrainerId } from '@/features/provider/trainers/provider-trainers-data'
 import { FAST_TRANSITION } from '@/lib/motion'
-import type { Trainer } from '@/types/provider'
+import type { ProviderCourse, Trainer } from '@/types/provider'
 
 export default function ProviderTrainersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const isCreating = searchParams.get('create') === '1'
   const editTrainerId = searchParams.get('edit')
 
-  const [trainers, setTrainers] = useState<Trainer[]>(INITIAL_PROVIDER_TRAINERS)
+  const [courses, setCourses] = useState<ProviderCourse[]>(loadProviderCourses)
+  const [trainers, setTrainers] = useState<Trainer[]>(loadProviderTrainers)
   const [inspectedTrainer, setInspectedTrainer] = useState<Trainer | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Trainer | null>(null)
+
+  useEffect(() => {
+    const syncStore = () => {
+      setCourses(loadProviderCourses())
+      setTrainers(loadProviderTrainers())
+    }
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    }
+  }, [])
+
+  const commitTrainers = (updater: (prev: Trainer[]) => Trainer[]) => {
+    setTrainers((prev) => {
+      const next = updater(prev)
+      saveProviderTrainers(next)
+      return next
+    })
+  }
 
   const editingTrainer = useMemo(
     () => trainers.find((trainer) => trainer.id === editTrainerId) ?? null,
@@ -51,7 +73,7 @@ export default function ProviderTrainersPage() {
     existingId: string | null,
   ) => {
     if (existingId) {
-      setTrainers((prev) =>
+      commitTrainers((prev) =>
         prev.map((trainer) =>
           trainer.id === existingId ? { ...trainer, ...payload } : trainer,
         ),
@@ -66,14 +88,14 @@ export default function ProviderTrainersPage() {
       avgRating: 0,
       ...payload,
     }
-    setTrainers((prev) => [newTrainer, ...prev])
+    commitTrainers((prev) => [newTrainer, ...prev])
     toast.success(`Added trainer "${newTrainer.name}" (${newTrainer.id}).`)
     showDirectory()
   }
 
   const handleDeleteTrainer = (trainerId: string) => {
     const target = trainers.find((trainer) => trainer.id === trainerId)
-    setTrainers((prev) => prev.filter((trainer) => trainer.id !== trainerId))
+    commitTrainers((prev) => prev.filter((trainer) => trainer.id !== trainerId))
     if (inspectedTrainer?.id === trainerId) {
       setInspectedTrainer(null)
     }
@@ -106,7 +128,7 @@ export default function ProviderTrainersPage() {
           <TrainerFormView
             key={editingTrainer?.id ?? 'create'}
             initialTrainer={editingTrainer}
-            courses={INITIAL_PROVIDER_COURSES}
+            courses={courses}
             onSave={handleSaveTrainer}
             onCancel={showDirectory}
           />
@@ -121,11 +143,11 @@ export default function ProviderTrainersPage() {
         >
           <ProviderTrainersSummaryCards
             trainers={trainers}
-            courses={INITIAL_PROVIDER_COURSES}
+            courses={courses}
           />
           <ProviderTrainersListSection
             trainers={trainers}
-            courses={INITIAL_PROVIDER_COURSES}
+            courses={courses}
             onInspectTrainer={setInspectedTrainer}
             onEditTrainer={showEditTrainer}
             onDeleteTrainer={setDeleteTarget}
@@ -136,7 +158,7 @@ export default function ProviderTrainersPage() {
 
       <TrainerDetailDialog
         trainer={inspectedTrainer}
-        courses={INITIAL_PROVIDER_COURSES}
+        courses={courses}
         open={inspectedTrainer !== null}
         onOpenChange={(open) => {
           if (!open) setInspectedTrainer(null)

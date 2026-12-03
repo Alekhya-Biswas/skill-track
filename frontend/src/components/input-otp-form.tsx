@@ -40,7 +40,7 @@ export interface InputOTPFormProps {
 }
 
 export function InputOTPForm({
-  email = 'm@example.com',
+  email = 'student@skilltrack.local',
   title = 'Verify your login',
   description = 'Enter the verification code we sent to your email address:',
   submitLabel = 'Verify',
@@ -81,21 +81,21 @@ export function InputOTPForm({
     }
   }
 
-  const handleMissingEmailAccess = (
-    event: React.MouseEvent<HTMLAnchorElement>,
-  ) => {
-    event.preventDefault()
+  const handleMissingEmailAccess = () => {
     if (onBack) {
       onBack()
-      toast.info('Choose another email address or contact support to recover access.')
+      toast.info(
+        'Choose another email address or contact support to recover access.',
+      )
       return
     }
     toast.info('Contact support@skilltrack.local to update your login email.')
   }
 
-  const handleSupportClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault()
-    toast.info('Support can help verify your account at support@skilltrack.local.')
+  const handleSupportClick = () => {
+    toast.info(
+      'Support can help verify your account at support@skilltrack.local.',
+    )
   }
 
   return (
@@ -162,13 +162,14 @@ export function InputOTPForm({
             <FieldError>{error}</FieldError>
 
             <FieldDescription>
-              <a
-                href="#recover-email"
+              <Button
+                type="button"
+                variant="link"
                 onClick={handleMissingEmailAccess}
-                className="underline underline-offset-4 transition-colors hover:text-primary"
+                className="h-auto p-0 text-left text-sm font-normal whitespace-normal text-muted-foreground underline underline-offset-4 hover:text-primary"
               >
                 I no longer have access to this email address.
-              </a>
+              </Button>
             </FieldDescription>
           </Field>
         </CardContent>
@@ -192,13 +193,14 @@ export function InputOTPForm({
             ) : null}
             <div className="text-sm text-muted-foreground">
               Having trouble signing in?{' '}
-              <a
-                href="#support"
+              <Button
+                type="button"
+                variant="link"
                 onClick={handleSupportClick}
-                className="underline underline-offset-4 transition-colors hover:text-primary"
+                className="h-auto p-0 text-sm font-normal text-muted-foreground underline underline-offset-4 hover:text-primary"
               >
                 Contact support
-              </a>
+              </Button>
             </div>
           </Field>
         </CardFooter>

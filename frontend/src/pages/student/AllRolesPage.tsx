@@ -1,8 +1,28 @@
 import { useMemo, useState } from 'react'
+import {
+  RiBriefcaseLine,
+  RiCheckboxCircleLine,
+  RiFlagLine,
+  RiSparklingLine,
+} from '@remixicon/react'
 import { motion } from 'framer-motion'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { CollapsibleSummarySection } from '@/components/shared/CollapsibleSummarySection'
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
+import {
+  StaggerGroup,
+  StaggerItem,
+} from '@/components/shared/MotionPrimitives'
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { INITIAL_COVERED_SKILLS } from '@/features/student/dashboard/student-dashboard-data'
 import { computeSkillStats } from '@/features/student/dashboard/student-skill-utils'
@@ -17,6 +37,7 @@ import {
 } from '@/features/student/roles/student-roles-data'
 import { useStudentGoalRoles } from '@/hooks/useStudentGoalRoles'
 import { FAST_TRANSITION } from '@/lib/motion'
+import { ROUTES } from '@/routes/paths'
 
 type AllRolesTab = 'all' | 'goals' | 'skills'
 
@@ -28,7 +49,7 @@ function resolveAllRolesTab(rawTab: string | null): AllRolesTab {
 }
 
 export default function StudentAllRolesPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = resolveAllRolesTab(searchParams.get('tab'))
 
   const { selectedRoleIds, addGoalRole, removeGoalRole } =
@@ -72,9 +93,151 @@ export default function StudentAllRolesPage() {
     toast.success(`Added "${role.title}" to your goal roles.`)
   }
 
+  const avgRoleMatchPercent = useMemo(() => {
+    if (evaluatedRoles.length === 0) return 0
+    return Math.round(
+      evaluatedRoles.reduce((sum, entry) => sum + entry.percent, 0) /
+        evaluatedRoles.length,
+    )
+  }, [evaluatedRoles])
+
+  const highMatchCount = useMemo(
+    () => evaluatedRoles.filter((entry) => entry.percent >= 70).length,
+    [evaluatedRoles],
+  )
+
   return (
     <div className="flex flex-col gap-4 px-4 lg:px-6 md:gap-6">
-      <Tabs value={activeTab} className="flex flex-col gap-4">
+      <CollapsibleSummarySection
+        storageKey="skilltrack-summary-student-roles"
+        title="Career Roles Summary"
+        summary={`${evaluatedRoles.length} catalog roles · ${selectedRoleIds.length} goals · ${coveredSkillKeys.size} covered skills · ${avgRoleMatchPercent}% avg match`}
+      >
+        <StaggerGroup className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 [&_[data-slot=card]]:bg-linear-to-t [&_[data-slot=card]]:from-primary/5 [&_[data-slot=card]]:to-card [&_[data-slot=card]]:shadow-xs dark:[&_[data-slot=card]]:bg-card">
+          <StaggerItem className="h-full">
+            <Card className="@container/card h-full">
+              <CardHeader>
+                <CardDescription className="line-clamp-1">
+                  Catalog Roles
+                </CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {evaluatedRoles.length}
+                </CardTitle>
+                <CardAction>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums">
+                    <RiBriefcaseLine className="size-3.5 text-primary" />
+                    {highMatchCount} strong fits
+                  </span>
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="flex-1 flex-col items-start gap-1 text-sm">
+                <div className="line-clamp-1 font-medium">
+                  Benchmarked career tracks
+                </div>
+                <div className="text-muted-foreground">
+                  Ranked by skill overlap and LPA
+                </div>
+              </CardFooter>
+            </Card>
+          </StaggerItem>
+
+          <StaggerItem className="h-full">
+            <Card className="@container/card h-full">
+              <CardHeader>
+                <CardDescription className="line-clamp-1">
+                  Goal Roles
+                </CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {selectedRoleIds.length}
+                </CardTitle>
+                <CardAction>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <RiFlagLine className="size-3.5 text-primary" />
+                    Pinned
+                  </span>
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="flex-1 flex-col items-start gap-1 text-sm">
+                <div className="line-clamp-1 font-medium">
+                  Tracked on your dashboard
+                </div>
+                <div className="text-muted-foreground">
+                  Drive skill gaps and AI advice
+                </div>
+              </CardFooter>
+            </Card>
+          </StaggerItem>
+
+          <StaggerItem className="h-full">
+            <Card className="@container/card h-full">
+              <CardHeader>
+                <CardDescription className="line-clamp-1">
+                  Covered Skills
+                </CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {coveredSkillKeys.size}
+                </CardTitle>
+                <CardAction>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <RiCheckboxCircleLine className="size-3.5 text-primary" />
+                    Verified
+                  </span>
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="flex-1 flex-col items-start gap-1 text-sm">
+                <div className="line-clamp-1 font-medium">
+                  Skills matched across roles
+                </div>
+                <div className="text-muted-foreground">
+                  Matched against job benchmarks
+                </div>
+              </CardFooter>
+            </Card>
+          </StaggerItem>
+
+          <StaggerItem className="h-full">
+            <Card className="@container/card h-full">
+              <CardHeader>
+                <CardDescription className="line-clamp-1">
+                  Average Role Match
+                </CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {avgRoleMatchPercent}%
+                </CardTitle>
+                <CardAction>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <RiSparklingLine className="size-3.5 text-primary" />
+                    Catalog avg
+                  </span>
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="flex-1 flex-col items-start gap-1 text-sm">
+                <div className="line-clamp-1 font-medium">
+                  Across all target career paths
+                </div>
+                <div className="text-muted-foreground">
+                  Inspect any role for skill gaps
+                </div>
+              </CardFooter>
+            </Card>
+          </StaggerItem>
+        </StaggerGroup>
+      </CollapsibleSummarySection>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (typeof value === 'string') {
+            setSearchParams(
+              { tab: resolveAllRolesTab(value) },
+              { replace: true },
+            )
+          }
+        }}
+        className="flex flex-col gap-4"
+      >
+        <MobilePageTabs pathname={ROUTES.student.allRoles} />
+
         <TabsContent value="all">
           <motion.div
             key="roles-all"

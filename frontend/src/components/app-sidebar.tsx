@@ -30,7 +30,14 @@ import {
   SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { INITIAL_STUDENT_PROFILE } from '@/features/student/profile/student-profile-data'
+import {
+  PROVIDER_STORE_UPDATED_EVENT,
+  loadProviderProfile,
+} from '@/features/provider/provider-store'
+import {
+  STUDENT_STORE_UPDATED_EVENT,
+  loadStudentProfile,
+} from '@/features/student/student-store'
 import {
   ROLE_META,
   ROLE_NAV_ITEMS,
@@ -46,25 +53,10 @@ const ROLE_SWITCH_ICONS: Record<DashboardRoleKey, React.ReactNode> = {
   admin: <RiAdminLine />,
 }
 
-const ROLE_ACCOUNTS: Record<
-  DashboardRoleKey,
-  { name: string; username: string; avatar: string }
-> = {
-  student: {
-    name: INITIAL_STUDENT_PROFILE.name,
-    username: '@amitendu',
-    avatar: '',
-  },
-  provider: {
-    name: 'Apex Cloud Academy',
-    username: '@apexcloud',
-    avatar: '',
-  },
-  admin: {
-    name: 'Skill-Track Admin',
-    username: '@admin',
-    avatar: '',
-  },
+const STATIC_ADMIN_ACCOUNT = {
+  name: 'Skill-Track Admin',
+  username: '@admin',
+  avatar: '',
 }
 
 const NAV_ICONS: Record<NavIconName, React.ReactNode> = {
@@ -89,6 +81,32 @@ export function AppSidebar({
   const { mode } = useSidebar()
   const activeRole = getRoleFromPathname(pathname)
   const roleMeta = ROLE_META[activeRole]
+  const [studentName, setStudentName] = React.useState(
+    () => loadStudentProfile().name,
+  )
+  const [providerName, setProviderName] = React.useState(
+    () => loadProviderProfile().name,
+  )
+
+  React.useEffect(() => {
+    const syncNames = () => {
+      setStudentName(loadStudentProfile().name)
+      setProviderName(loadProviderProfile().name)
+    }
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncNames)
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncNames)
+    return () => {
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncNames)
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncNames)
+    }
+  }, [])
+
+  const activeAccount =
+    activeRole === 'student'
+      ? { name: studentName, username: '@amitendu', avatar: '' }
+      : activeRole === 'provider'
+        ? { name: providerName, username: '@apexcloud', avatar: '' }
+        : STATIC_ADMIN_ACCOUNT
 
   const navItems = ROLE_NAV_ITEMS[activeRole].map((item) => ({
     title: item.title,
@@ -137,7 +155,7 @@ export function AppSidebar({
         />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={ROLE_ACCOUNTS[activeRole]} />
+        <NavUser user={activeAccount} />
       </SidebarFooter>
     </Sidebar>
   )

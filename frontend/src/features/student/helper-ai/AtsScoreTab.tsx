@@ -74,10 +74,10 @@ interface AtsScoreTabProps {
 
 function getRatingBadgeClass(rating: AtsRatingLabel): string {
   if (rating === 'Strong match') {
-    return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+    return 'border-primary/30 bg-primary/10 text-primary'
   }
   if (rating === 'Fair match') {
-    return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+    return 'border-border bg-secondary text-secondary-foreground'
   }
   return 'border-destructive/30 bg-destructive/10 text-destructive'
 }
@@ -85,12 +85,12 @@ function getRatingBadgeClass(rating: AtsRatingLabel): string {
 function renderCheckIcon(status: AtsCheckStatus) {
   if (status === 'pass') {
     return (
-      <RiCheckboxCircleLine className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+      <RiCheckboxCircleLine className="mt-0.5 size-4 shrink-0 text-primary" />
     )
   }
   if (status === 'warn') {
     return (
-      <RiErrorWarningLine className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <RiErrorWarningLine className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
     )
   }
   return <RiCloseCircleLine className="mt-0.5 size-4 shrink-0 text-destructive" />
@@ -390,7 +390,7 @@ export function AtsScoreTab({
                       {analysis.matchedKeywords.map((keyword) => (
                         <span
                           key={keyword}
-                          className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                          className="inline-flex items-center rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
                         >
                           {keyword}
                         </span>
@@ -412,7 +412,7 @@ export function AtsScoreTab({
                       {analysis.missingKeywords.map((keyword) => (
                         <span
                           key={keyword}
-                          className="inline-flex items-center rounded-md border border-dashed border-amber-500/45 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-200"
+                          className="inline-flex items-center rounded-md border border-dashed border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground"
                         >
                           {keyword}
                         </span>

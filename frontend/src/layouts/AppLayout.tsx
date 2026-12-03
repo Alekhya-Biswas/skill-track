@@ -22,15 +22,34 @@ import { ProviderActivitySidebar } from '@/features/provider/sidebar/ProviderAct
 import { useAiChat } from '@/hooks/useAiChat'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { readStoredBoolean, writeStoredBoolean } from '@/lib/utils'
-import { getRoleFromPathname } from '@/routes/navigation'
+import {
+  getRoleFromPathname,
+  type DashboardRoleKey,
+} from '@/routes/navigation'
 
 interface LayoutProps {
   children?: ReactNode
 }
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
-const AI_SIDEBAR_STORAGE_KEY = 'skilltrack-ai-open'
 const AI_VIEW_STORAGE_KEY = 'skilltrack-ai-can-see-page'
+
+function getRightSidebarStorageKey(role: DashboardRoleKey): string {
+  return `skilltrack-right-sidebar-${role}-open`
+}
+
+function readInitialRightSidebarMap(
+  initialDesktop: boolean,
+): Record<DashboardRoleKey, boolean> {
+  if (!initialDesktop) {
+    return { student: false, provider: false, admin: false }
+  }
+  return {
+    student: readStoredBoolean(getRightSidebarStorageKey('student'), true),
+    provider: readStoredBoolean(getRightSidebarStorageKey('provider'), true),
+    admin: readStoredBoolean(getRightSidebarStorageKey('admin'), true),
+  }
+}
 
 function subscribeDesktopMedia(callback: () => void) {
   const mql = window.matchMedia(DESKTOP_MEDIA_QUERY)
@@ -55,24 +74,28 @@ function AppLayoutShell({ children }: LayoutProps) {
     getDesktopSnapshot,
     getDesktopServerSnapshot,
   )
-  const [aiOpen, setAiOpenState] = useState<boolean>(() => {
+  const [rightSidebarByRole, setRightSidebarByRole] = useState<
+    Record<DashboardRoleKey, boolean>
+  >(() => {
     const isInitialDesktop =
       typeof window !== 'undefined'
         ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches
         : true
-    return isInitialDesktop ? readStoredBoolean(AI_SIDEBAR_STORAGE_KEY, true) : false
+    return readInitialRightSidebarMap(isInitialDesktop)
   })
+  const aiOpen = rightSidebarByRole[activeRole]
   const [aiCanSeePage, setAiCanSeePageState] = useState<boolean>(() =>
     readStoredBoolean(AI_VIEW_STORAGE_KEY, true),
   )
 
   const setAiOpen = (next: boolean | ((prev: boolean) => boolean)) => {
-    setAiOpenState((prev) => {
-      const resolved = typeof next === 'function' ? next(prev) : next
+    setRightSidebarByRole((prev) => {
+      const current = prev[activeRole]
+      const resolved = typeof next === 'function' ? next(current) : next
       if (isDesktop) {
-        writeStoredBoolean(AI_SIDEBAR_STORAGE_KEY, resolved)
+        writeStoredBoolean(getRightSidebarStorageKey(activeRole), resolved)
       }
-      return resolved
+      return { ...prev, [activeRole]: resolved }
     })
   }
 
@@ -94,19 +117,19 @@ function AppLayoutShell({ children }: LayoutProps) {
         (event.metaKey || event.ctrlKey)
       ) {
         event.preventDefault()
-        setAiOpenState((prev) => {
-          const next = !prev
+        setRightSidebarByRole((prev) => {
+          const next = !prev[activeRole]
           if (isDesktop) {
-            writeStoredBoolean(AI_SIDEBAR_STORAGE_KEY, next)
+            writeStoredBoolean(getRightSidebarStorageKey(activeRole), next)
           }
-          return next
+          return { ...prev, [activeRole]: next }
         })
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isDesktop])
+  }, [activeRole, isDesktop])
 
   return (
     <SidebarProvider

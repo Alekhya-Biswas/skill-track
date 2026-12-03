@@ -37,6 +37,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useViewMode } from '@/hooks/useViewMode'
 import { getInitials } from '@/lib/utils'
 import type { ProviderCourse, Trainer } from '@/types/provider'
@@ -201,14 +209,16 @@ export function ProviderTrainersListSection({
             />
             {search ? (
               <ActionTooltip label="Clear trainer search">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <RiCloseLine className="size-3.5" />
-                </button>
+                </Button>
               </ActionTooltip>
             ) : null}
           </div>
@@ -282,14 +292,139 @@ export function ProviderTrainersListSection({
               </Button>
             )}
           </div>
+        ) : viewMode === 'list' ? (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Trainer</TableHead>
+                  <TableHead>Assigned Courses</TableHead>
+                  <TableHead>Rating</TableHead>
+                  <TableHead>Contact &amp; City</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredTrainers.map((trainer) => {
+                  const assignedCourses = trainer.courseIds
+                    .map((id) => courseById.get(id))
+                    .filter((course): course is ProviderCourse =>
+                      Boolean(course),
+                    )
+
+                  return (
+                    <TableRow key={trainer.id}>
+                      <TableCell className="max-w-xs whitespace-normal">
+                        <div className="flex items-start gap-2.5">
+                          <Avatar className="size-9 shrink-0">
+                            <AvatarFallback>
+                              {getInitials(trainer.name, 'TR')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Button
+                                type="button"
+                                variant="link"
+                                onClick={() => onInspectTrainer(trainer)}
+                                className="h-auto min-w-0 justify-start p-0 text-left text-sm font-semibold whitespace-normal text-foreground hover:text-primary"
+                              >
+                                {trainer.name}
+                              </Button>
+                              <Badge
+                                variant="outline"
+                                className="font-mono text-[11px]"
+                              >
+                                {trainer.id}
+                              </Badge>
+                            </div>
+                            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                              {trainer.qualifications}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-xs whitespace-normal">
+                        {assignedCourses.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {assignedCourses.map((course) => (
+                              <Badge
+                                key={course.id}
+                                variant="secondary"
+                                className="text-[11px] font-normal"
+                              >
+                                {course.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            No courses assigned
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        <div className="inline-flex items-center gap-1 text-xs font-semibold">
+                          <RiStarFill className="size-3.5 text-amber-500" />
+                          <span>
+                            {trainer.avgRating > 0
+                              ? trainer.avgRating.toFixed(1)
+                              : 'New'}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        <div>
+                          {trainer.address.city}, {trainer.address.state}
+                        </div>
+                        <div className="tabular-nums">
+                          {trainer.primaryPhone}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <ActionTooltip label="Edit trainer details">
+                            <Button
+                              type="button"
+                              size="icon-xs"
+                              variant="outline"
+                              aria-label={`Edit ${trainer.name}`}
+                              onClick={() => onEditTrainer(trainer.id)}
+                            >
+                              <RiPencilLine />
+                            </Button>
+                          </ActionTooltip>
+                          <ActionTooltip label="Delete trainer">
+                            <Button
+                              type="button"
+                              size="icon-xs"
+                              variant="outline"
+                              className="border-destructive/60 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              aria-label={`Delete ${trainer.name}`}
+                              onClick={() => onDeleteTrainer(trainer)}
+                            >
+                              <RiDeleteBinLine />
+                            </Button>
+                          </ActionTooltip>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => onInspectTrainer(trainer)}
+                          >
+                            View Trainer
+                            <RiArrowRightLine />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
         ) : (
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 gap-3.5 md:grid-cols-2'
-                : 'flex flex-col gap-3'
-            }
-          >
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <AnimatePresence mode="popLayout">
               {filteredTrainers.map((trainer) => {
                 const assignedCourses = trainer.courseIds
@@ -313,11 +448,7 @@ export function ProviderTrainersListSection({
                 return (
                   <InteractiveCardFrame
                     key={trainer.id}
-                    className={
-                      viewMode === 'grid'
-                        ? 'flex flex-col justify-between gap-3 rounded-lg border bg-card p-4'
-                        : 'flex flex-col gap-3 rounded-lg border bg-card p-4 md:flex-row md:items-center md:justify-between'
-                    }
+                    className="flex flex-col justify-between gap-3 rounded-lg border bg-card p-4"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                       <div className="flex items-start justify-between gap-3">
@@ -329,13 +460,14 @@ export function ProviderTrainersListSection({
                           </Avatar>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <button
+                              <Button
                                 type="button"
+                                variant="link"
                                 onClick={() => onInspectTrainer(trainer)}
-                                className="truncate text-left text-sm font-semibold text-foreground transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
+                                className="h-auto min-w-0 justify-start p-0 text-left text-sm font-semibold text-foreground hover:text-primary"
                               >
-                                {trainer.name}
-                              </button>
+                                <span className="truncate">{trainer.name}</span>
+                              </Button>
                               <Badge
                                 variant="outline"
                                 className="font-mono text-[11px]"
@@ -352,7 +484,7 @@ export function ProviderTrainersListSection({
                           </div>
                         </div>
 
-                        {viewMode === 'grid' ? ratingBadge : null}
+                        {ratingBadge}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -374,15 +506,7 @@ export function ProviderTrainersListSection({
                       </div>
                     </div>
 
-                    <div
-                      className={
-                        viewMode === 'grid'
-                          ? 'flex flex-wrap items-center justify-between gap-2 border-t pt-3'
-                          : 'flex shrink-0 flex-col gap-2 border-t pt-3 md:items-end md:border-t-0 md:pt-0'
-                      }
-                    >
-                      {viewMode === 'list' ? ratingBadge : null}
-
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
                           <RiBookOpenLine className="size-3.5" />

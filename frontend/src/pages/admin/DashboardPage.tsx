@@ -12,9 +12,12 @@ import {
 import { AdminOverviewSections } from '@/features/admin/dashboard/AdminOverviewSections'
 import { AdminSummaryCards } from '@/features/admin/dashboard/AdminSummaryCards'
 import {
+  FEEDBACK_STORE_UPDATED_EVENT,
   loadFeedbackItems,
   type FeedbackEntry,
 } from '@/features/feedback/feedback-data'
+import { PROVIDER_STORE_UPDATED_EVENT } from '@/features/provider/provider-store'
+import { STUDENT_STORE_UPDATED_EVENT } from '@/features/student/student-store'
 import type {
   AdminStudentDetail,
   KickedProviderRecord,
@@ -33,7 +36,8 @@ export default function AdminDashboardPage() {
     useState<KickedProviderRecord[]>(loadKickedProviders)
   const [kickedStudents, setKickedStudents] =
     useState<KickedStudentRecord[]>(loadKickedStudents)
-  const [feedbackItems] = useState<FeedbackEntry[]>(loadFeedbackItems)
+  const [feedbackItems, setFeedbackItems] =
+    useState<FeedbackEntry[]>(loadFeedbackItems)
 
   useEffect(() => {
     const syncStore = () => {
@@ -42,10 +46,17 @@ export default function AdminDashboardPage() {
       setStudents(loadAdminStudents())
       setKickedProviders(loadKickedProviders())
       setKickedStudents(loadKickedStudents())
+      setFeedbackItems(loadFeedbackItems())
     }
     window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
+    window.addEventListener(FEEDBACK_STORE_UPDATED_EVENT, syncStore)
     return () => {
       window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncStore)
+      window.removeEventListener(FEEDBACK_STORE_UPDATED_EVENT, syncStore)
     }
   }, [])
 

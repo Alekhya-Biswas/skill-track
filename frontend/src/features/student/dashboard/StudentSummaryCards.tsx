@@ -54,7 +54,6 @@ export function StudentSummaryCards({
       storageKey="skilltrack-summary-student-dashboard"
       title="Dashboard Summary"
       summary={`${skillScorePercent}% skills · ${selectedRoleCount} roles · ${enrollments.length} courses · ${certificateCount} certificates`}
-      className="px-4 lg:px-6"
     >
       <StaggerGroup className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 [&_[data-slot=card]]:bg-linear-to-t [&_[data-slot=card]]:from-primary/5 [&_[data-slot=card]]:to-card [&_[data-slot=card]]:shadow-xs dark:[&_[data-slot=card]]:bg-card">
       <StaggerItem className="h-full">

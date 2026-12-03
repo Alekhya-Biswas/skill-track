@@ -1,10 +1,18 @@
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
+import {
+  RiArrowLeftLine,
+  RiArrowRightLine,
+  RiBuildingLine,
+  RiCheckLine,
+  RiGraduationCapLine,
+} from '@remixicon/react'
 import { motion } from 'framer-motion'
 import { cn } from 'cn'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { InputOTPForm } from '@/components/input-otp-form'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Field,
@@ -12,23 +20,100 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldSeparator,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { registerAccountAccess } from '@/features/auth/auth-access'
 import { FAST_TRANSITION } from '@/lib/motion'
 import { ROUTES } from '@/routes/paths'
 
+type SignupRole = 'student' | 'provider'
+type SignupStep = 'role' | 'details' | 'otp'
+
+interface SignupRoleConfig {
+  value: SignupRole
+  shortLabel: string
+  label: string
+  summary: string
+  route: string
+  icon: ComponentType<{ className?: string }>
+}
+
+const SIGNUP_ROLE_CONFIGS: SignupRoleConfig[] = [
+  {
+    value: 'student',
+    shortLabel: 'Student',
+    label: 'Student Account',
+    summary:
+      'Enroll in courses, track career role skills, and access AI study guidance.',
+    route: ROUTES.student.dashboard,
+    icon: RiGraduationCapLine,
+  },
+  {
+    value: 'provider',
+    shortLabel: 'Course Provider',
+    label: 'Course Provider Account',
+    summary:
+      'Publish courses, manage trainers, monitor enrolled students, and view reviews.',
+    route: ROUTES.provider.dashboard,
+    icon: RiBuildingLine,
+  },
+]
+
+const SIGNUP_ROLE_BY_KEY: Record<SignupRole, SignupRoleConfig> = {
+  student: SIGNUP_ROLE_CONFIGS[0],
+  provider: SIGNUP_ROLE_CONFIGS[1],
+}
+
+function parseInitialSignupRole(raw: string | null): SignupRole | null {
+  if (raw === 'student' || raw === 'provider') {
+    return raw
+  }
+  return null
+}
+
+interface SignupFormProps extends React.ComponentProps<'form'> {
+  onStepChange?: (step: SignupStep) => void
+}
+
 export function SignupForm({
   className,
+  onStepChange,
   ...props
-}: React.ComponentProps<'form'>) {
+}: SignupFormProps) {
   const navigate = useNavigate()
-  const [step, setStep] = useState<'details' | 'otp'>('details')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialRoleFromUrl = parseInitialSignupRole(searchParams.get('role'))
+
+  const [step, setStep] = useState<SignupStep>(
+    initialRoleFromUrl ? 'details' : 'role',
+  )
+  const [role, setRole] = useState<SignupRole>(initialRoleFromUrl ?? 'student')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+
+  const roleConfig = SIGNUP_ROLE_BY_KEY[role]
+  const RoleIcon = roleConfig.icon
+
+  const goToStep = (nextStep: SignupStep) => {
+    setStep(nextStep)
+    onStepChange?.(nextStep)
+  }
+
+  const handleConfirmRole = (nextRole: SignupRole = role) => {
+    setRole(nextRole)
+    setError(null)
+    setSearchParams({ role: nextRole }, { replace: true })
+    goToStep('details')
+  }
+
+  const handleBackToRoleSelection = () => {
+    setError(null)
+    setSearchParams({}, { replace: true })
+    goToStep('role')
+  }
 
   const handleSignupSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -51,7 +136,7 @@ export function SignupForm({
     }
 
     setError(null)
-    setStep('otp')
+    goToStep('otp')
     toast.success(`Verification code sent to ${trimmedEmail}.`)
   }
 
@@ -64,128 +149,234 @@ export function SignupForm({
         transition={FAST_TRANSITION}
       >
         <InputOTPForm
-          email={email.trim() || 'm@example.com'}
+          email={email.trim() || 'student@skilltrack.local'}
           title="Verify your email"
           description="Enter the verification code we sent to confirm your email:"
           submitLabel="Verify & Create Account"
-          onBack={() => setStep('details')}
+          onBack={() => goToStep('details')}
           onVerified={() => {
-            toast.success('Account verified and created.')
-            navigate(ROUTES.student.dashboard)
+            registerAccountAccess(email, role)
+            toast.success(`${roleConfig.label} verified and created.`)
+            navigate(roleConfig.route)
           }}
         />
       </motion.div>
     )
   }
 
+  if (step === 'role') {
+    return (
+      <motion.div
+        key="signup-role-step"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={FAST_TRANSITION}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            handleConfirmRole(role)
+          }}
+          className={cn(
+            'mx-auto flex w-full max-w-sm flex-col gap-6',
+            className,
+          )}
+          noValidate
+          {...props}
+        >
+          <FieldGroup>
+            <div className="flex flex-col items-center gap-1 text-center">
+              <h1 className="text-2xl font-bold">Choose your account type</h1>
+              <p className="text-sm text-balance text-muted-foreground">
+                Select how you want to use Skill-Track before filling out the
+                form
+              </p>
+            </div>
+
+            <Field>
+              <FieldLabel>Register As</FieldLabel>
+              <div className="flex flex-col gap-2.5">
+                {SIGNUP_ROLE_CONFIGS.map((option) => {
+                  const OptionIcon = option.icon
+                  const isSelected = option.value === role
+
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      variant="outline"
+                      aria-pressed={isSelected}
+                      onClick={() => setRole(option.value)}
+                      className={cn(
+                        'h-auto w-full items-start justify-start gap-3 p-3.5 text-left font-normal whitespace-normal transition-colors',
+                        isSelected &&
+                          'border-primary bg-primary/5 ring-2 ring-primary/20 hover:bg-primary/10',
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border',
+                          isSelected
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'bg-muted text-muted-foreground',
+                        )}
+                      >
+                        <OptionIcon className="size-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-foreground">
+                            {option.label}
+                          </span>
+                          {isSelected ? (
+                            <RiCheckLine className="size-4 shrink-0 text-primary" />
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                          {option.summary}
+                        </p>
+                      </div>
+                    </Button>
+                  )
+                })}
+              </div>
+            </Field>
+
+            <Field>
+              <Button type="submit" className="w-full">
+                Continue as {roleConfig.shortLabel}
+                <RiArrowRightLine />
+              </Button>
+              <FieldDescription className="text-center">
+                Already have an account?{' '}
+                <Link
+                  to={ROUTES.public.login}
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                >
+                  Login
+                </Link>
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+        </form>
+      </motion.div>
+    )
+  }
+
   return (
-    <form
-      onSubmit={handleSignupSubmit}
-      className={cn('mx-auto flex w-full max-w-sm flex-col gap-6', className)}
-      noValidate
-      {...props}
+    <motion.div
+      key={`signup-details-${role}`}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={FAST_TRANSITION}
     >
-      <FieldGroup>
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Create your account</h1>
-          <p className="text-sm text-balance text-muted-foreground">
-            Fill in the form below to create your account
-          </p>
-        </div>
-        <Field>
-          <FieldLabel htmlFor="name">Full Name</FieldLabel>
-          <Input
-            id="name"
-            type="text"
-            value={fullName}
-            onChange={(event) => {
-              setFullName(event.target.value)
-              if (error) setError(null)
-            }}
-            placeholder="John Doe"
-            required
-            className="bg-background"
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value)
-              if (error) setError(null)
-            }}
-            placeholder="m@example.com"
-            required
-            className="bg-background"
-          />
-          <FieldDescription>
-            We&apos;ll use this to contact you. We will not share your email
-            with anyone else.
-          </FieldDescription>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
-          <Input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value)
-              if (error) setError(null)
-            }}
-            required
-            className="bg-background"
-          />
-          <FieldDescription>
-            Must be at least 8 characters long.
-          </FieldDescription>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
-          <Input
-            id="confirm-password"
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => {
-              setConfirmPassword(event.target.value)
-              if (error) setError(null)
-            }}
-            required
-            className="bg-background"
-          />
-          <FieldDescription>Please confirm your password.</FieldDescription>
-        </Field>
-        {error ? <FieldError>{error}</FieldError> : null}
-        <Field>
-          <Button type="submit">Create Account</Button>
-        </Field>
-        <FieldSeparator>Or continue with</FieldSeparator>
-        <Field>
-          <Button
-            variant="outline"
-            type="button"
-            onClick={() => {
-              toast.success('Signed up with GitHub.')
-              navigate(ROUTES.student.dashboard)
-            }}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-              <path
-                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
-                fill="currentColor"
-              />
-            </svg>
-            Sign up with GitHub
-          </Button>
-          <FieldDescription className="px-6 text-center">
-            Already have an account?{' '}
-            <Link to={ROUTES.public.login}>Sign in</Link>
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
-    </form>
+      <form
+        onSubmit={handleSignupSubmit}
+        className={cn('mx-auto flex w-full max-w-sm flex-col gap-6', className)}
+        noValidate
+        {...props}
+      >
+        <FieldGroup>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleBackToRoleSelection}
+              className="-ml-2 text-muted-foreground hover:text-foreground"
+            >
+              <RiArrowLeftLine />
+              Change role
+            </Button>
+            <Badge variant="secondary" className="gap-1.5">
+              <RoleIcon className="size-3.5" />
+              {roleConfig.label}
+            </Badge>
+          </div>
+
+          <div className="flex flex-col items-center gap-1 text-center">
+            <h1 className="text-2xl font-bold">Create your account</h1>
+            <p className="text-sm text-balance text-muted-foreground">
+              Fill in the form below to create your account
+            </p>
+          </div>
+          <Field>
+            <FieldLabel htmlFor="name">Full Name</FieldLabel>
+            <Input
+              id="name"
+              type="text"
+              value={fullName}
+              onChange={(event) => {
+                setFullName(event.target.value)
+                if (error) setError(null)
+              }}
+              placeholder="John Doe"
+              required
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                if (error) setError(null)
+              }}
+              placeholder="m@example.com"
+              required
+            />
+            <FieldDescription>
+              We&apos;ll use this to contact you. We will not share your email
+              with anyone else.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value)
+                if (error) setError(null)
+              }}
+              required
+            />
+            <FieldDescription>
+              Must be at least 8 characters long.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
+            <Input
+              id="confirm-password"
+              type="password"
+              value={confirmPassword}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value)
+                if (error) setError(null)
+              }}
+              required
+            />
+            <FieldDescription>Please confirm your password.</FieldDescription>
+          </Field>
+          {error ? <FieldError>{error}</FieldError> : null}
+          <Field>
+            <Button type="submit">Create Account</Button>
+            <FieldDescription className="text-center">
+              Already have an account?{' '}
+              <Link
+                to={ROUTES.public.login}
+                className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                Login
+              </Link>
+            </FieldDescription>
+          </Field>
+        </FieldGroup>
+      </form>
+    </motion.div>
   )
 }

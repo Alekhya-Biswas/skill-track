@@ -19,7 +19,7 @@ import {
   type SidebarMode,
 } from '@/components/ui/sidebar'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useResolvedHeaderTabCounts } from '@/hooks/useHeaderTabCounts'
+import { useResolvedHeaderTabMeta } from '@/hooks/useHeaderTabCounts'
 import { FAST_TRANSITION } from '@/lib/motion'
 import {
   getPageTitleFromPathname,
@@ -30,7 +30,10 @@ import {
   resolveActivePageTab,
   type PageTabsConfig,
 } from '@/routes/page-tabs'
-import type { HeaderTabCounts } from '@/context/HeaderTabsContext'
+import type {
+  HeaderTabCountTone,
+  HeaderTabCounts,
+} from '@/context/HeaderTabsContext'
 
 interface SiteHeaderProps {
   aiOpen?: boolean
@@ -64,6 +67,7 @@ interface HeaderScrollableTabsProps {
   pageTitle: string
   activeTab: string
   tabCounts: HeaderTabCounts
+  countTone: HeaderTabCountTone
   onTabChange: (value: string) => void
 }
 
@@ -72,6 +76,7 @@ function HeaderScrollableTabs({
   pageTitle,
   activeTab,
   tabCounts,
+  countTone,
   onTabChange,
 }: HeaderScrollableTabsProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -166,15 +171,17 @@ function HeaderScrollableTabs({
         <div className="flex h-8 w-fit max-w-full min-w-0 items-center gap-0.5 rounded-lg bg-muted/80 p-[3px]">
           {scrollState.isScrollable ? (
             <ActionTooltip label="Scroll tabs left" side="bottom">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => handleScrollStep('left')}
                 disabled={!scrollState.canScrollLeft}
                 aria-label="Scroll tabs left"
-                className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+                className="size-6.5 shrink-0 text-muted-foreground hover:bg-background/70 hover:text-foreground disabled:opacity-35"
               >
                 <RiArrowLeftSLine className="size-4" />
-              </button>
+              </Button>
             </ActionTooltip>
           ) : null}
 
@@ -190,7 +197,9 @@ function HeaderScrollableTabs({
               const isActive = activeTab === tab.value
               const tooltipText =
                 typeof count === 'number' && count > 0
-                  ? `${tab.tooltip} (${count} ${count === 1 ? 'issue' : 'issues'})`
+                  ? countTone === 'issue'
+                    ? `${tab.tooltip} (${count} ${count === 1 ? 'issue' : 'issues'})`
+                    : `${tab.tooltip} (${count})`
                   : tab.tooltip
 
               return (
@@ -215,7 +224,14 @@ function HeaderScrollableTabs({
                       <Icon className="size-3.5 shrink-0" />
                       <span>{tab.label}</span>
                       {typeof count === 'number' && count > 0 ? (
-                        <span className="text-[11px] font-semibold text-destructive">
+                        <span
+                          className={cn(
+                            'text-[11px] tabular-nums',
+                            countTone === 'issue'
+                              ? 'font-semibold text-destructive'
+                              : 'font-medium text-muted-foreground',
+                          )}
+                        >
                           ({count})
                         </span>
                       ) : null}
@@ -228,15 +244,17 @@ function HeaderScrollableTabs({
 
           {scrollState.isScrollable ? (
             <ActionTooltip label="Scroll tabs right" side="bottom">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => handleScrollStep('right')}
                 disabled={!scrollState.canScrollRight}
                 aria-label="Scroll tabs right"
-                className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+                className="size-6.5 shrink-0 text-muted-foreground hover:bg-background/70 hover:text-foreground disabled:opacity-35"
               >
                 <RiArrowRightSLine className="size-4" />
-              </button>
+              </Button>
             </ActionTooltip>
           ) : null}
         </div>
@@ -259,7 +277,8 @@ export function SiteHeader({
   const activeRole = getRoleFromPathname(pathname)
   const pageTitle = getPageTitleFromPathname(pathname)
   const tabsConfig = getPageTabsForPathname(pathname)
-  const tabCounts = useResolvedHeaderTabCounts(pathname)
+  const { counts: tabCounts, tone: countTone } =
+    useResolvedHeaderTabMeta(pathname)
 
   const activeTab = tabsConfig
     ? resolveActivePageTab(tabsConfig, searchParams.get('tab'))
@@ -329,6 +348,7 @@ export function SiteHeader({
             pageTitle={pageTitle}
             activeTab={activeTab}
             tabCounts={tabCounts}
+            countTone={countTone}
             onTabChange={handleTabChange}
           />
         ) : null}
@@ -344,12 +364,14 @@ export function SiteHeader({
                 }
                 side="bottom"
               >
-                <button
+                <Button
                   type="button"
+                  variant={aiCanSeePage ? 'outline' : 'secondary'}
+                  size="xs"
                   aria-pressed={aiCanSeePage}
                   onClick={onToggleAiCanSeePage}
                   className={cn(
-                    'inline-flex h-6.5 items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium transition-colors',
+                    'h-6.5 gap-1.5 rounded-full px-2 text-[11px] font-medium',
                     aiCanSeePage
                       ? 'border-sky-500/35 bg-sky-500/10 text-foreground hover:bg-sky-500/15'
                       : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -372,7 +394,7 @@ export function SiteHeader({
                         : 'AI sees page'
                       : 'AI view off'}
                   </span>
-                </button>
+                </Button>
               </ActionTooltip>
             ) : null}
 

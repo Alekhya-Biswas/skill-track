@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   RiAddLine,
   RiAlertLine,
   RiArrowRightUpLine,
   RiCalendarCheckLine,
-  RiCalendarEventLine,
   RiCloseLine,
 } from '@remixicon/react'
 import { useNavigate } from 'react-router-dom'
@@ -18,11 +17,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { ADMIN_STORE_UPDATED_EVENT } from '@/features/admin/admin-data'
 import {
-  INITIAL_ADMIN_TASKS,
   buildAdminCalendarEvents,
   type AdminTaskItem,
 } from '@/features/admin/sidebar/admin-sidebar-data'
+import { buildDynamicAdminQueueTasks } from '@/features/shared/platform-sync'
 
 interface AdminActivitySidebarProps {
   open: boolean
@@ -37,9 +37,31 @@ export function AdminActivitySidebar({
 }: AdminActivitySidebarProps) {
   const navigate = useNavigate()
   const [today] = useState(() => new Date())
-  const [tasks, setTasks] = useState<AdminTaskItem[]>(INITIAL_ADMIN_TASKS)
+  const [storeRevision, setStoreRevision] = useState(0)
+  const [customTasks, setCustomTasks] = useState<AdminTaskItem[]>([])
+  const [completedDynamicIds, setCompletedDynamicIds] = useState<string[]>([])
+  const [dismissedIds, setDismissedIds] = useState<string[]>([])
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [showAddInput, setShowAddInput] = useState(false)
+
+  useEffect(() => {
+    const syncStore = () => setStoreRevision((prev) => prev + 1)
+    window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    return () => {
+      window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    }
+  }, [])
+
+  const tasks = useMemo(() => {
+    void storeRevision
+    const dynamicTasks = buildDynamicAdminQueueTasks().map((task) => ({
+      ...task,
+      completed: completedDynamicIds.includes(task.id),
+    }))
+    return [...customTasks, ...dynamicTasks].filter(
+      (task) => !dismissedIds.includes(task.id),
+    )
+  }, [completedDynamicIds, customTasks, dismissedIds, storeRevision])
 
   const events = useMemo(() => buildAdminCalendarEvents(today), [today])
 
@@ -58,15 +80,27 @@ export function AdminActivitySidebar({
   }
 
   const toggleTask = (id: string) => {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task,
-      ),
+    const isCustom = customTasks.some((task) => task.id === id)
+    if (isCustom) {
+      setCustomTasks((prev) =>
+        prev.map((task) =>
+          task.id === id ? { ...task, completed: !task.completed } : task,
+        ),
+      )
+      return
+    }
+    setCompletedDynamicIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     )
   }
 
   const dismissTask = (id: string) => {
-    setTasks((prev) => prev.filter((task) => task.id !== id))
+    const isCustom = customTasks.some((task) => task.id === id)
+    if (isCustom) {
+      setCustomTasks((prev) => prev.filter((task) => task.id !== id))
+      return
+    }
+    setDismissedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
   const handleAddTask = (event: React.FormEvent) => {
@@ -81,51 +115,41 @@ export function AdminActivitySidebar({
       priority: 'normal',
       completed: false,
     }
-    setTasks((prev) => [created, ...prev])
+    setCustomTasks((prev) => [created, ...prev])
     setNewTaskTitle('')
     setShowAddInput(false)
     toast.success('Added admin task.')
   }
 
+  const mobileCloseButton = !isDesktop ? (
+    <ActionTooltip label="Close sidebar" side="bottom">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        onClick={() => onOpenChange(false)}
+        aria-label="Close sidebar"
+      >
+        <RiCloseLine className="size-3.5" />
+      </Button>
+    </ActionTooltip>
+  ) : null
+
   const panelContent = (
-    <div className="flex size-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex flex-col gap-1 pt-1 pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <RiCalendarEventLine className="size-5 shrink-0 text-sidebar-primary" />
-            <span className="truncate text-base font-semibold">
-              Calendar &amp; Tasks
-            </span>
-          </div>
+    <div className="flex size-full flex-col gap-3 overflow-y-auto bg-sidebar text-sidebar-foreground">
+      <SidebarCalendarCard
+        collapsible
+        storageKey="skilltrack-admin-sidebar-calendar-open"
+        defaultOpen
+        title="Moderation Calendar"
+        events={events}
+        onNavigateEvent={navigateFromSidebar}
+        emptyDateText="No moderation reviews scheduled for this date."
+        headerEndSlot={mobileCloseButton}
+      />
 
-          {!isDesktop ? (
-            <ActionTooltip label="Close calendar and tasks" side="bottom">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={() => onOpenChange(false)}
-                aria-label="Close Calendar and Tasks"
-              >
-                <RiCloseLine className="size-4" />
-              </Button>
-            </ActionTooltip>
-          ) : null}
-        </div>
-        <div className="px-0.5 text-xs font-medium text-sidebar-foreground/70">
-          Moderation schedule &amp; upcoming admin tasks
-        </div>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <SidebarCalendarCard
-          events={events}
-          onNavigateEvent={navigateFromSidebar}
-          emptyDateText="No moderation reviews scheduled for this date."
-        />
-
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-1.5">
               <RiCalendarCheckLine className="size-3.5 text-primary" />
@@ -268,7 +292,6 @@ export function AdminActivitySidebar({
               ))}
             </div>
           )}
-        </div>
       </div>
     </div>
   )

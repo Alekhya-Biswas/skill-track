@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
 import { DatePicker } from '@/components/shared/DatePicker'
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,7 +54,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { EducationFormDialog } from '@/features/student/profile/EducationFormDialog'
 import {
   EMPLOYMENT_STATUS_OPTIONS,
@@ -67,7 +68,6 @@ import {
 } from '@/features/student/profile/student-profile-data'
 import { CertificateFormDialog } from '@/features/student/shared/CertificateFormDialog'
 import { useHeaderTabCounts } from '@/hooks/useHeaderTabCounts'
-import { PAGE_TABS_BY_PATH } from '@/routes/page-tabs'
 import { ROUTES } from '@/routes/paths'
 import type { Address } from '@/types/common'
 import type {
@@ -366,34 +366,12 @@ export function ProfileFormSections({
         }}
         className="flex flex-col gap-4"
       >
-        <TabsList
-          aria-label="Profile sections"
-          className="grid h-auto! w-full grid-cols-2 gap-1 rounded-lg bg-muted/80 p-1 group-data-horizontal/tabs:h-auto sm:flex sm:flex-wrap sm:items-center sm:justify-start lg:hidden"
-        >
-          {(PAGE_TABS_BY_PATH[ROUTES.student.profile]?.tabs ?? []).map(
-            (tab) => {
-              const Icon = tab.icon
-              const errorCountByTab: Record<string, number> = categoryErrors
-              const count = errorCountByTab[tab.value]
-
-              return (
-                <TabsTrigger
-                  key={tab.value}
-                  value={tab.value}
-                  className="h-8 justify-start gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium data-active:bg-background data-active:text-foreground data-active:shadow-xs dark:data-active:border-input dark:data-active:bg-input/40 sm:flex-none sm:justify-center"
-                >
-                  <Icon className="size-3.5 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                  {typeof count === 'number' && count > 0 ? (
-                    <span className="shrink-0 text-[11px] font-semibold text-destructive">
-                      ({count})
-                    </span>
-                  ) : null}
-                </TabsTrigger>
-              )
-            },
-          )}
-        </TabsList>
+        <MobilePageTabs
+          pathname={ROUTES.student.profile}
+          counts={categoryErrors}
+          tone="issue"
+          ariaLabel="Profile sections"
+        />
 
         <TabsContent value="personal">
           <motion.div
@@ -760,8 +738,10 @@ export function ProfileFormSections({
                       </FieldLabel>
                       {profile.secondaryPhone ? (
                         <ActionTooltip label="Clear secondary phone">
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="xs"
                             onClick={() =>
                               onUpdateField(
                                 'secondaryPhone',
@@ -769,11 +749,11 @@ export function ProfileFormSections({
                                 'secondaryPhone',
                               )
                             }
-                            className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
+                            className="h-auto gap-0.5 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                           >
                             <RiCloseLine className="size-3.5" />
                             Clear
-                          </button>
+                          </Button>
                         </ActionTooltip>
                       ) : null}
                     </div>
@@ -893,14 +873,16 @@ export function ProfileFormSections({
                     </FieldLabel>
                     {profile.employer ? (
                       <ActionTooltip label="Clear employer name">
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => onUpdateField('employer', null)}
-                          className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
+                          className="h-auto gap-0.5 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                         >
                           <RiCloseLine className="size-3.5" />
                           Clear
-                        </button>
+                        </Button>
                       </ActionTooltip>
                     ) : null}
                   </div>

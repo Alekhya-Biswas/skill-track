@@ -42,6 +42,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
   computeWaitingDays,
   formatAdminAddress,
 } from '@/features/admin/admin-data'
@@ -307,14 +315,146 @@ export function PendingProvidersSection({
               Reset Filters
             </Button>
           </div>
+        ) : viewMode === 'list' ? (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Type &amp; Submitted</TableHead>
+                  <TableHead>Owner &amp; Location</TableHead>
+                  <TableHead>Website</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredProviders.map((provider) => {
+                  const waitingDays = computeWaitingDays(provider.submittedAt)
+                  const safeWebsite = isSafeHttpUrl(provider.websiteUrl)
+
+                  return (
+                    <TableRow key={provider.id}>
+                      <TableCell className="max-w-xs whitespace-normal">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar className="size-8 shrink-0">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(provider.name, 'PR')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-foreground">
+                              {provider.name}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                              <Badge
+                                variant="outline"
+                                className="font-mono text-[10px]"
+                              >
+                                {provider.id}
+                              </Badge>
+                              <Badge
+                                variant={
+                                  waitingDays >= 4 ? 'destructive' : 'secondary'
+                                }
+                                className="text-[10px] tabular-nums"
+                              >
+                                {waitingDays === 0
+                                  ? 'Today'
+                                  : `${waitingDays}d ago`}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="whitespace-normal">
+                        <Badge
+                          variant={
+                            provider.providerType === 'GOVERNMENT'
+                              ? 'secondary'
+                              : 'outline'
+                          }
+                          className="text-[10px]"
+                        >
+                          {provider.providerType === 'GOVERNMENT' ? (
+                            <RiGovernmentLine />
+                          ) : (
+                            <RiBuildingLine />
+                          )}
+                          {PROVIDER_TYPE_LABELS[provider.providerType]}
+                        </Badge>
+                        <div className="mt-1 text-xs text-muted-foreground tabular-nums">
+                          {provider.submittedAt}
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-xs whitespace-normal text-xs text-muted-foreground">
+                        <div className="font-medium text-foreground">
+                          {provider.ownerName}
+                        </div>
+                        <div className="tabular-nums">
+                          {provider.primaryPhone}
+                        </div>
+                        <div className="line-clamp-1">
+                          {formatAdminAddress(provider.address)}
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-44 whitespace-normal text-xs">
+                        {safeWebsite ? (
+                          <a
+                            href={provider.websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex max-w-full items-center gap-1 text-primary hover:underline"
+                          >
+                            <span className="truncate">
+                              {provider.websiteUrl}
+                            </span>
+                            <RiExternalLinkLine className="size-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="truncate text-muted-foreground">
+                            {provider.websiteUrl}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => onInspect(provider)}
+                          >
+                            <RiEyeLine />
+                            Inspect
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => onReject(provider)}
+                          >
+                            <RiCloseCircleLine />
+                            Reject
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            onClick={() => onApprove(provider)}
+                          >
+                            <RiCheckLine />
+                            Approve
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
         ) : (
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 gap-3.5 md:grid-cols-2'
-                : 'flex flex-col gap-3'
-            }
-          >
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             <AnimatePresence mode="popLayout">
               {filteredProviders.map((provider) => {
                 const waitingDays = computeWaitingDays(provider.submittedAt)
@@ -323,11 +463,7 @@ export function PendingProvidersSection({
                 return (
                   <InteractiveCardFrame
                     key={provider.id}
-                    className={
-                      viewMode === 'grid'
-                        ? 'flex flex-col justify-between gap-3.5 rounded-lg border bg-card p-4'
-                        : 'flex flex-col gap-3.5 rounded-lg border bg-card p-4 xl:flex-row xl:items-center xl:justify-between'
-                    }
+                    className="flex flex-col justify-between gap-3.5 rounded-lg border bg-card p-4"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                       <div className="flex items-start justify-between gap-2.5">
@@ -422,13 +558,7 @@ export function PendingProvidersSection({
                       </div>
                     </div>
 
-                    <div
-                      className={
-                        viewMode === 'grid'
-                          ? 'flex flex-wrap items-center justify-between gap-2 border-t pt-3'
-                          : 'flex shrink-0 flex-wrap items-center gap-2 xl:border-l xl:pl-4'
-                      }
-                    >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                       <Button
                         type="button"
                         size="xs"

@@ -100,14 +100,16 @@ export function CourseProvidersSection({
               />
               {searchQuery ? (
                 <ActionTooltip label="Clear search">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear provider search"
-                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                    className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     <RiCloseLine className="size-3.5" />
-                  </button>
+                  </Button>
                 </ActionTooltip>
               ) : null}
             </div>

@@ -2,16 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { ADMIN_STORE_UPDATED_EVENT } from '@/features/admin/admin-data'
+import { PROVIDER_STORE_UPDATED_EVENT } from '@/features/provider/provider-store'
+import {
+  loadSyncedCatalogCourses,
+  syncStudentEnrollmentsWithModeration,
+} from '@/features/shared/platform-sync'
 import { CourseDetailDialog } from '@/features/student/courses/CourseDetailDialog'
-import {
-  CATALOG_COURSES,
-  type CatalogCourse,
-} from '@/features/student/courses/student-courses-data'
-import {
-  INITIAL_COVERED_SKILLS,
-  INITIAL_ENROLLMENTS,
-  INITIAL_RESUMES,
-} from '@/features/student/dashboard/student-dashboard-data'
+import type { CatalogCourse } from '@/features/student/courses/student-courses-data'
+import { INITIAL_COVERED_SKILLS } from '@/features/student/dashboard/student-dashboard-data'
 import { computeSkillStats } from '@/features/student/dashboard/student-skill-utils'
 import {
   analyzeResumeAtsScore,
@@ -27,8 +26,14 @@ import {
   type HelperAiTab,
 } from '@/features/student/helper-ai/HelperAiWorkspace'
 import { CATALOG_CAREER_ROLES } from '@/features/student/roles/student-roles-data'
+import {
+  STUDENT_STORE_UPDATED_EVENT,
+  loadStudentEnrollments,
+  loadStudentResumes,
+  saveStudentEnrollments,
+} from '@/features/student/student-store'
 import { useStudentGoalRoles } from '@/hooks/useStudentGoalRoles'
-import type { StudentEnrollment } from '@/types/student'
+import type { StudentEnrollment, StudentResume } from '@/types/student'
 
 interface SnapshotConfig {
   resumeText: string
@@ -61,15 +66,37 @@ export default function StudentHelperAiPage() {
   const activeTab = resolveHelperAiTab(searchParams.get('tab'))
 
   const { selectedRoleIds: goalRoleIds } = useStudentGoalRoles()
-  const [courses, setCourses] = useState<CatalogCourse[]>(CATALOG_COURSES)
-  const [enrollments, setEnrollments] =
-    useState<StudentEnrollment[]>(INITIAL_ENROLLMENTS)
+  const [courses, setCourses] = useState<CatalogCourse[]>(
+    loadSyncedCatalogCourses,
+  )
+  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>(() =>
+    syncStudentEnrollmentsWithModeration(loadStudentEnrollments()),
+  )
+  const [resumes, setResumes] = useState<StudentResume[]>(loadStudentResumes)
   const [inspectedCourseId, setInspectedCourseId] = useState<string | null>(
     null,
   )
 
+  useEffect(() => {
+    const syncStores = () => {
+      setCourses(loadSyncedCatalogCourses())
+      setEnrollments(
+        syncStudentEnrollmentsWithModeration(loadStudentEnrollments()),
+      )
+      setResumes(loadStudentResumes())
+    }
+    window.addEventListener(STUDENT_STORE_UPDATED_EVENT, syncStores)
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStores)
+    window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStores)
+    return () => {
+      window.removeEventListener(STUDENT_STORE_UPDATED_EVENT, syncStores)
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStores)
+      window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStores)
+    }
+  }, [])
+
   const defaultResume =
-    INITIAL_RESUMES.find((item) => item.isPrimary) ?? INITIAL_RESUMES[0] ?? null
+    resumes.find((item) => item.isPrimary) ?? resumes[0] ?? null
   const defaultResumeText = defaultResume
     ? buildSampleResumeText(defaultResume)
     : ''
@@ -240,7 +267,7 @@ export default function StudentHelperAiPage() {
   const handleSelectResumeSource = (nextSource: string) => {
     setResumeSource(nextSource)
     if (nextSource === 'custom') return
-    const found = INITIAL_RESUMES.find((item) => item.id === nextSource)
+    const found = resumes.find((item) => item.id === nextSource)
     if (found) {
       setCustomFileName(null)
       setPendingBinaryFileName(null)
@@ -401,7 +428,11 @@ export default function StudentHelperAiPage() {
       isFreeReplacement: false,
     }
 
-    setEnrollments((prev) => [newEnrollment, ...prev])
+    setEnrollments((prev) => {
+      const next = [newEnrollment, ...prev]
+      saveStudentEnrollments(next)
+      return next
+    })
     setCourses((prev) =>
       prev.map((item) =>
         item.id === course.id
@@ -417,7 +448,7 @@ export default function StudentHelperAiPage() {
       <HelperAiWorkspace
         activeTab={activeTab}
         onSwitchTab={switchTab}
-        resumes={INITIAL_RESUMES}
+        resumes={resumes}
         roles={CATALOG_CAREER_ROLES}
         goalRoleIds={goalRoleIds}
         resumeSource={resumeSource}

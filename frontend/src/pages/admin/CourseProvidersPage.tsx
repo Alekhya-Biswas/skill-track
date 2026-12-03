@@ -16,6 +16,7 @@ import {
 } from '@/features/admin/providers/AdminProviderDialogs'
 import { AdminProvidersSection } from '@/features/admin/providers/AdminProvidersSection'
 import { AdminProvidersSummaryCards } from '@/features/admin/providers/AdminProvidersSummaryCards'
+import { PROVIDER_STORE_UPDATED_EVENT } from '@/features/provider/provider-store'
 import { toDateKey } from '@/lib/calendar'
 import type { KickedProviderRecord } from '@/types/admin'
 
@@ -35,8 +36,10 @@ export default function AdminCourseProvidersPage() {
       setKickedProviders(loadKickedProviders())
     }
     window.addEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+    window.addEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
     return () => {
       window.removeEventListener(ADMIN_STORE_UPDATED_EVENT, syncStore)
+      window.removeEventListener(PROVIDER_STORE_UPDATED_EVENT, syncStore)
     }
   }, [])
 

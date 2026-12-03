@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner'
 
 import { ActionTooltip } from '@/components/shared/ActionTooltip'
+import { MobilePageTabs } from '@/components/shared/MobilePageTabs'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import {
   PROVIDER_TYPE_LABELS,
   PROVIDER_TYPE_OPTIONS,
@@ -53,7 +54,6 @@ import {
 import { isSafeHttpUrl } from '@/features/student/dashboard/student-skill-utils'
 import { useHeaderTabCounts } from '@/hooks/useHeaderTabCounts'
 import { FAST_TRANSITION } from '@/lib/motion'
-import { PAGE_TABS_BY_PATH } from '@/routes/page-tabs'
 import { ROUTES } from '@/routes/paths'
 import type { Address, ProviderType } from '@/types/common'
 import type { ProviderProfile } from '@/types/provider'
@@ -130,8 +130,6 @@ export function ProviderProfileFormSections({
     onSave()
   }
 
-  const pageTabs = PAGE_TABS_BY_PATH[ROUTES.provider.profile]?.tabs ?? []
-
   return (
     <form
       onSubmit={handleSubmit}
@@ -194,32 +192,12 @@ export function ProviderProfileFormSections({
         }}
         className="flex flex-col gap-4"
       >
-        <TabsList
-          aria-label="Provider profile sections"
-          className="grid h-auto! w-full grid-cols-2 gap-1 rounded-lg bg-muted/80 p-1 group-data-horizontal/tabs:h-auto sm:flex sm:flex-wrap sm:items-center sm:justify-start lg:hidden"
-        >
-          {pageTabs.map((tab) => {
-            const Icon = tab.icon
-            const errorCountByTab: Record<string, number> = categoryErrors
-            const count = errorCountByTab[tab.value]
-
-            return (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                className="h-8 justify-start gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium data-active:bg-background data-active:text-foreground data-active:shadow-xs dark:data-active:border-input dark:data-active:bg-input/40 sm:flex-none sm:justify-center"
-              >
-                <Icon className="size-3.5 shrink-0" />
-                <span className="truncate">{tab.label}</span>
-                {typeof count === 'number' && count > 0 ? (
-                  <span className="shrink-0 text-[11px] font-semibold text-destructive">
-                    ({count})
-                  </span>
-                ) : null}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
+        <MobilePageTabs
+          pathname={ROUTES.provider.profile}
+          counts={categoryErrors}
+          tone="issue"
+          ariaLabel="Provider profile sections"
+        />
 
         <TabsContent value="organization">
           <motion.div

@@ -75,14 +75,16 @@ export function CourseSkillsEditor({
           {skills.map((skill) => (
             <Badge key={skill} variant="secondary" className="gap-1 pr-1">
               <span>{skill}</span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => removeSkill(skill)}
                 aria-label={`Remove ${skill}`}
-                className="rounded-full p-0.5 hover:bg-background/60"
+                className="size-4 rounded-full p-0 hover:bg-background/60"
               >
                 <RiCloseLine className="size-3" />
-              </button>
+              </Button>
             </Badge>
           ))}
         </div>
@@ -93,21 +95,23 @@ export function CourseSkillsEditor({
         {PROVIDER_SKILL_SUGGESTIONS.slice(0, 12).map((suggestion) => {
           const active = selectedSkillKeys.has(suggestion.toLowerCase())
           return (
-            <button
+            <Button
               key={suggestion}
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() =>
                 active ? removeSkill(suggestion) : addSkill(suggestion)
               }
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+              className={
                 active
-                  ? 'border-primary bg-primary/10 font-medium text-foreground'
-                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
-              }`}
+                  ? 'gap-1 rounded-full border-primary bg-primary/10 px-2.5 font-medium text-foreground hover:bg-primary/15'
+                  : 'gap-1 rounded-full px-2.5 font-normal text-muted-foreground hover:text-foreground'
+              }
             >
               {active ? <RiCheckLine className="size-3" /> : null}
               {suggestion}
-            </button>
+            </Button>
           )
         })}
       </div>
